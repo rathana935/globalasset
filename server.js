@@ -1,4 +1,3 @@
-
 require("dotenv").config();
 
 const express = require("express");
@@ -14,7 +13,28 @@ const { initDb } = require("./src/services/db");
 const app = express();
 const PORT = process.env.PORT || 3000;
 
+// Permit the public GitHub Pages frontend to call this API.
+// Add other trusted frontend origins as needed; do not use "*" for a public API.
+const allowedOrigins = new Set([
+  "https://rathana935.github.io",
+  "http://localhost:3000",
+  "http://127.0.0.1:3000"
+]);
+
 app.disable("x-powered-by");
+
+app.use((req, res, next) => {
+  const origin = req.headers.origin;
+  if (origin && allowedOrigins.has(origin)) {
+    res.setHeader("Access-Control-Allow-Origin", origin);
+    res.setHeader("Vary", "Origin");
+    res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+    res.setHeader("Access-Control-Allow-Headers", "Content-Type, x-admin-key");
+    res.setHeader("Access-Control-Max-Age", "86400");
+  }
+  if (req.method === "OPTIONS") return res.sendStatus(204);
+  next();
+});
 
 app.use(helmet({
   contentSecurityPolicy: false
