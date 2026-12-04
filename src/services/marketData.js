@@ -240,11 +240,26 @@ async function getNews() {
 
 function providers() {
   return {
-    coingecko: !!process.env.COINGECKO_API_KEY || true,
-    twelveData: !!process.env.TWELVE_DATA_API_KEY,
-    finnhub: !!process.env.FINNHUB_API_KEY
+    // CoinGecko's public API can be called without a key; a demo key is optional.
+    coingecko: {
+      available: true,
+      apiKeyConfigured: Boolean(process.env.COINGECKO_API_KEY),
+      access: process.env.COINGECKO_API_KEY ? "demo-key" : "public"
+    },
+    twelveData: {
+      available: Boolean(process.env.TWELVE_DATA_API_KEY),
+      apiKeyConfigured: Boolean(process.env.TWELVE_DATA_API_KEY)
+    },
+    finnhub: {
+      available: Boolean(process.env.FINNHUB_API_KEY),
+      apiKeyConfigured: Boolean(process.env.FINNHUB_API_KEY)
+    }
   };
 }
+
+const historySymbols = symbols
+  .filter(item => item.provider === "twelvedata" && item.symbol)
+  .map(item => ({ id: item.id, symbol: item.symbol, name: item.name }));
 
 function clearCache() {
   cache.clear();
@@ -252,6 +267,7 @@ function clearCache() {
 
 module.exports = {
   symbols,
+  historySymbols,
   getAssetList,
   getHistory,
   convert,

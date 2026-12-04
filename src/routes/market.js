@@ -50,44 +50,44 @@ router.get("/quote/:id", async (req, res) => {
   }
 });
 
-// Get historical market data
+// Get historical market data. Only symbols in the server-side catalogue are accepted.
 router.get("/history/:symbol", async (req, res) => {
   try {
-    const allowedIntervals = [
-      "1min",
-      "5min",
-      "15min",
-      "30min",
-      "1h",
-      "1day",
-      "1week",
-      "1month"
-    ];
+    const requested = String(req.params.symbol || "").toLowerCase();
+    const asset = market.historySymbols.find(item =>
+      item.symbol.toLowerCase() === requested ||
+      item.id.toLowerCase() === requested
+    );
 
-    const interval = allowedIntervals.includes(req.query.interval)
-      ? req.query.interval
+    if (!asset) {
+      return res.status(400).json({
+        error: "Unsupported history symbol. Choose a supported asset from the market catalogue."
+      });
+    }
+
+    const allowedIntervals = new Set([
+      "1min", "5min", "15min", "30min", "1h", "1day", "1week", "1month"
+    ]);
+    const requestedInterval = String(req.query.interval || "1day");
+    const interval = allowedIntervals.has(requestedInterval)
+      ? requestedInterval
       : "1day";
 
-    const size = Math.min(
-      500,
-      Math.max(5, Number(req.query.outputsize) || 30)
-    );
+    const requestedSize = Number.parseInt(req.query.outputsize, 10);
+    const size = Number.isFinite(requestedSize)
+      ? Math.min(500, Math.max(5, requestedSize))
+      : 30;
 
-    const values = await market.getHistory(
-      req.params.symbol,
-      interval,
-      size
-    );
+    const values = await market.getHistory(asset.symbol, interval, size);
 
     res.json({
-      symbol: req.params.symbol,
+      id: asset.id,
+      symbol: asset.symbol,
       interval,
       values
     });
   } catch (error) {
-    res.status(502).json({
-      error: error.message
-    });
+    res.status(502).json({ error: error.message });
   }
 });
 

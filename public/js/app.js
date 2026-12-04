@@ -136,15 +136,20 @@ async function loadChart(id) {
   const map = {
     apple: "AAPL",
     nvidia: "NVDA",
+    microsoft: "MSFT",
+    sp500: "SPX",
     gold: "XAU/USD",
-    eurusd: "EUR/USD"
+    oil: "WTI",
+    eurusd: "EUR/USD",
+    gbpusd: "GBP/USD",
+    usdjpy: "USD/JPY"
   };
 
   const symbol = map[id];
 
   if (!symbol) {
     $("#chartMessage").textContent =
-      "Historical crypto chart integration can be added with a crypto OHLC provider. Current quote is shown above.";
+      "Select a supported stock, index, commodity or forex asset to view historical prices. Crypto quotes are available above; crypto history is not connected yet.";
 
     if (chart) {
       chart.destroy();
