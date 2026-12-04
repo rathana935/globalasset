@@ -1,0 +1,180 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="GlobalAsset market intelligence: explore global stocks, cryptocurrency, commodities and foreign exchange.">
+<title>GlobalAsset — Market Intelligence</title>
+<link rel="stylesheet" href="/css/style.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+<header>
+  <a class="brand" href="/"><span class="logo">G</span>GlobalAsset</a>
+  <nav>
+    <a class="active" href="#overview">Overview</a>
+    <a href="#markets">Markets</a>
+    <a href="#tools">Tools</a>
+    <a href="#news">News</a>
+  </nav>
+  <div class="head-actions">
+    <span class="live-dot">MARKET INTELLIGENCE</span>
+    <button class="iconbtn" id="theme" aria-label="Toggle theme">☾</button>
+  </div>
+</header>
+<main>
+<section class="hero" id="overview">
+  <div>
+    <div class="eyebrow">GLOBAL FINANCIAL INTELLIGENCE</div>
+    <h1>Understand the markets.</h1>
+    <p>Explore assets, compare markets and make sense of global economic data.</p>
+    <div class="updated" id="updated">Connecting to market data…</div>
+  </div>
+  <div class="search">
+    <span>⌕</span>
+    <input id="assetSearch" placeholder="Search gold, Bitcoin, Apple, EUR…" aria-label="Search assets">
+  </div>
+</section>
+<div class="notice">
+  <strong>Market data notice:</strong> Quotes are supplied by third-party providers and may be delayed, rate-limited or unavailable. This website is for education and information, not investment advice.
+</div>
+<section class="metric-grid" id="highlights">
+  <div class="metric-card">
+    <div class="metric-icon">Au</div>
+    <div class="metric-label">Gold <small>COMMODITY</small></div>
+    <div class="metric" id="goldPrice">—</div>
+    <div class="change" id="goldChange">Loading quote</div>
+  </div>
+  <div class="metric-card">
+    <div class="metric-icon">₿</div>
+    <div class="metric-label">Bitcoin <small>CRYPTO</small></div>
+    <div class="metric" id="btcPrice">—</div>
+    <div class="change" id="btcChange">Loading quote</div>
+  </div>
+  <div class="metric-card">
+    <div class="metric-icon">$</div>
+    <div class="metric-label">S&amp;P 500 <small>INDEX</small></div>
+    <div class="metric" id="spPrice">—</div>
+    <div class="change" id="spChange">Loading quote</div>
+  </div>
+  <div class="metric-card">
+    <div class="metric-icon">€</div>
+    <div class="metric-label">EUR / USD <small>FOREX</small></div>
+    <div class="metric" id="eurPrice">—</div>
+    <div class="change" id="eurChange">Loading quote</div>
+  </div>
+</section>
+<div class="section-head">
+  <h2>Market overview</h2>
+  <div class="tabs" id="marketTabs">
+    <button class="tab active" data-kind="All">All</button>
+    <button class="tab" data-kind="Stocks">Stocks</button>
+    <button class="tab" data-kind="Crypto">Crypto</button>
+    <button class="tab" data-kind="Commodities">Commodities</button>
+    <button class="tab" data-kind="Forex">Forex</button>
+  </div>
+</div>
+<div class="main-grid">
+  <section class="panel chart-panel">
+    <div class="panel-top">
+      <div>
+        <b id="chartTitle">Bitcoin · BTC</b>
+        <div class="sub" id="chartSub">Market price history</div>
+        <div class="chart-price" id="chartPrice">Loading…</div>
+      </div>
+      <select id="chartAsset" aria-label="Chart asset">
+        <option value="bitcoin">Bitcoin</option>
+        <option value="ethereum">Ethereum</option>
+        <option value="apple">Apple</option>
+        <option value="nvidia">NVIDIA</option>
+        <option value="gold">Gold</option>
+        <option value="eurusd">EUR/USD</option>
+      </select>
+    </div>
+    <div class="chart-wrap"><canvas id="priceChart"></canvas></div>
+    <div class="sub" id="chartMessage">Choose an asset to view available history.</div>
+  </section>
+  <section class="panel" id="tools">
+    <h3>Currency converter</h3>
+    <p class="sub">Live exchange rates from Twelve Data</p>
+    <div class="field">
+      <label>YOU SEND</label>
+      <div class="currency-row">
+        <input id="amount" type="number" value="100" min="0">
+        <select id="from">
+          <option>USD</option><option>EUR</option><option>GBP</option>
+          <option>KHR</option><option>JPY</option><option>CAD</option><option>AUD</option>
+        </select>
+      </div>
+    </div>
+    <button class="swap" id="swap" aria-label="Swap currencies">↕</button>
+    <div class="field">
+      <label>YOU GET</label>
+      <div class="currency-row">
+        <input id="result" value="—" readonly>
+        <select id="to">
+          <option>KHR</option><option>USD</option><option>EUR</option>
+          <option>GBP</option><option>JPY</option><option>CAD</option><option>AUD</option>
+        </select>
+      </div>
+    </div>
+    <button class="primary" id="convert">Convert currency</button>
+    <div class="sub" id="convertMessage">Rates require a configured Twelve Data API key.</div>
+  </section>
+</div>
+<div class="section-head" id="markets">
+  <div>
+    <h2>Explore popular assets</h2>
+    <p class="sub">Prices and 24-hour changes from connected providers</p>
+  </div>
+  <button class="outline" id="refresh">↻ Refresh</button>
+</div>
+<section class="panel table-panel">
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>ASSET</th><th>TYPE</th>
+          <th class="right">PRICE (USD)</th>
+          <th class="right">24H CHANGE</th><th>SOURCE</th>
+        </tr>
+      </thead>
+      <tbody id="assetRows">
+        <tr><td colspan="5" class="empty">Loading market data…</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+<div class="section-head" id="news">
+  <div>
+    <h2>Latest market news</h2>
+    <p class="sub">Headlines supplied by Finnhub</p>
+  </div>
+</div>
+<section class="news-grid" id="newsList">
+  <div class="panel sub">Loading headlines…</div>
+</section>
+<div class="section-head"><h2>More than a price tracker</h2></div>
+<section class="feature-grid">
+  <article class="panel feature">
+    <span class="feature-icon">⇄</span>
+    <div><b>Compare assets</b><p>Review quotes across multiple market categories.</p></div>
+  </article>
+  <article class="panel feature">
+    <span class="feature-icon">⌁</span>
+    <div><b>Economic indicators</b><p>Learn about inflation, interest rates, GDP and employment data.</p></div>
+  </article>
+  <article class="panel feature">
+    <span class="feature-icon">▤</span>
+    <div><b>Market explainers</b><p>Understand the factors that influence global markets.</p></div>
+  </article>
+</section>
+</main>
+<footer>
+  <span>© 2026 GlobalAsset · Market intelligence</span>
+  <span><a href="/admin">Admin</a> · <a href="#news">News</a> · Data provider terms apply</span>
+</footer>
+<script src="/js/app.js"></script>
+</body>
+</html>
