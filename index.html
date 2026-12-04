@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="GlobalAsset — global financial intelligence. Explore cryptocurrency, stocks, indices, commodities and foreign exchange.">
+  <meta name="theme-color" content="#101a2b">
+  <title>GlobalAsset — Global financial intelligence</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./css/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="./js/config.js"></script>
+</head>
+<body>
+<header class="site-header">
+  <a class="brand" href="./"><span class="brand-mark">G</span><span>GlobalAsset</span></a>
+  <nav class="main-nav" aria-label="Main navigation">
+    <a class="active" href="#overview">Overview</a><a href="#markets">Markets</a><a href="#tools">Tools</a><a href="#insights">Insights</a>
+  </nav>
+  <div class="header-actions"><span class="preview-label">FRONTEND PREVIEW</span><button class="theme-toggle" id="theme" aria-label="Toggle color theme">☀</button><button class="menu-toggle" id="menuToggle" aria-label="Open menu">☰</button></div>
+</header>
+<main>
+  <section class="hero" id="overview">
+    <div class="hero-copy">
+      <div class="eyebrow"><span class="eyebrow-line"></span> GLOBAL FINANCIAL INTELLIGENCE</div>
+      <h1>Understand the<br><em>markets.</em></h1>
+      <p>Explore assets, compare markets and make sense of global economic data.</p>
+      <form class="hero-search" id="searchForm"><span class="search-symbol">⌕</span><input id="assetSearch" type="search" placeholder="Search assets, symbols or markets…" aria-label="Search assets"><button type="submit" aria-label="Search">↵</button></form>
+      <div class="updated" id="updated">Waiting for market data connection…</div>
+    </div>
+    <div class="hero-art" aria-hidden="true"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="globe"><span>G</span></div><div class="float-tag tag-one">GLOBAL<br><b>MARKETS</b></div><div class="float-tag tag-two">DATA<br><b>INSIGHTS</b></div><div class="hero-spark"></div></div>
+  </section>
+  <div class="notice" id="dataNotice"><span class="notice-icon">i</span><span><b>Data transparency:</b> Prices are fetched from connected providers. If a provider is unavailable or not configured, the dashboard displays a dash instead of inventing a price.</span></div>
+  <section class="metric-grid" id="highlights" aria-label="Market highlights">
+    <article class="metric-card"><div class="metric-top"><span class="metric-icon gold">Au</span><span class="asset-type">COMMODITY</span></div><div class="metric-name">Gold <small>XAU/USD</small></div><div class="metric-value" id="goldPrice">—</div><div class="metric-change neutral" id="goldChange">Connect live data</div></article>
+    <article class="metric-card"><div class="metric-top"><span class="metric-icon bitcoin">₿</span><span class="asset-type">CRYPTO</span></div><div class="metric-name">Bitcoin <small>BTC</small></div><div class="metric-value" id="btcPrice">—</div><div class="metric-change neutral" id="btcChange">Connect live data</div></article>
+    <article class="metric-card"><div class="metric-top"><span class="metric-icon index">$</span><span class="asset-type">INDEX</span></div><div class="metric-name">S&amp;P 500 <small>SPX</small></div><div class="metric-value" id="spPrice">—</div><div class="metric-change neutral" id="spChange">Connect live data</div></article>
+    <article class="metric-card"><div class="metric-top"><span class="metric-icon forex">€</span><span class="asset-type">FOREX</span></div><div class="metric-name">EUR / USD <small>EUR/USD</small></div><div class="metric-value" id="eurPrice">—</div><div class="metric-change neutral" id="eurChange">Connect live data</div></article>
+  </section>
+  <section class="section-block" id="markets">
+    <div class="section-heading"><div><div class="eyebrow">THE BIG PICTURE</div><h2>Market overview</h2></div><div class="tabs" id="marketTabs"><button class="tab active" data-kind="All">All</button><button class="tab" data-kind="Stocks">Stocks</button><button class="tab" data-kind="Crypto">Crypto</button><button class="tab" data-kind="Commodities">Commodities</button><button class="tab" data-kind="Forex">Forex</button></div></div>
+    <div class="dashboard-grid">
+      <article class="surface chart-surface">
+        <div class="chart-heading"><div><div class="overline">ASSET PERFORMANCE</div><h3 id="chartTitle">Gold · XAU/USD</h3><p id="chartSub">Spot gold · historical market data</p><div class="chart-current" id="chartPrice">—</div><div class="chart-status" id="chartStatus">Live price not connected</div></div><div class="chart-controls"><select id="chartAsset" aria-label="Choose chart asset"><option value="gold">Gold · XAU/USD</option><option value="apple">Apple · AAPL</option><option value="nvidia">NVIDIA · NVDA</option><option value="microsoft">Microsoft · MSFT</option><option value="sp500">S&amp;P 500 · SPX</option><option value="oil">Crude Oil · WTI</option><option value="eurusd">EUR/USD</option><option value="gbpusd">GBP/USD</option><option value="usdjpy">USD/JPY</option></select></div></div>
+        <div class="range-tabs" id="rangeTabs"><button class="range active" data-range="1D">1D</button><button class="range" data-range="1W">1W</button><button class="range" data-range="1M">1M</button><button class="range" data-range="1Y">1Y</button><button class="range" data-range="ALL">ALL</button></div>
+        <div class="chart-wrap"><canvas id="priceChart" aria-label="Historical asset price chart"></canvas><div class="chart-empty" id="chartEmpty">Historical chart will appear when data is connected.</div></div>
+        <div class="chart-legend"><span>Market open</span><span>Mid-session</span><span>Market close</span></div><p class="chart-footnote" id="chartMessage">Historical data depends on your provider plan.</p>
+      </article>
+      <article class="surface converter" id="tools">
+        <div class="overline">CURRENCY TOOLS</div><h3>Currency converter</h3><p class="surface-desc">A quick conversion tool for global currencies.</p>
+        <div class="currency-box"><label for="amount">YOU SEND</label><div class="currency-control"><input id="amount" type="number" min="0" step="any" value="100"><select id="from" aria-label="From currency"><option>USD</option><option>EUR</option><option>GBP</option><option>KHR</option><option>JPY</option></select></div></div>
+        <button class="swap-button" id="swap" aria-label="Swap currencies">↕</button>
+        <div class="currency-box"><label for="result">YOU GET</label><div class="currency-control"><input id="result" value="—" readonly><select id="to" aria-label="To currency"><option>KHR</option><option>USD</option><option>EUR</option><option>GBP</option><option>JPY</option></select></div></div>
+        <button class="convert-button" id="convert">Convert currency <span>→</span></button><p class="converter-message" id="convertMessage">Exchange rates connect when a verified provider is configured. No demo rate is calculated.</p>
+        <div class="converter-note"><span>◎</span> Rates may vary by provider and update schedule.</div>
+      </article>
+    </div>
+    <div class="asset-heading"><div><div class="eyebrow">MARKET DIRECTORY</div><h2>Explore popular assets</h2><p>Search and filter the market list.</p></div><button class="refresh-button" id="refresh">↻ <span>Refresh data</span></button></div>
+    <div class="surface asset-table-wrap"><div class="table-scroll"><table><thead><tr><th>ASSET</th><th>TYPE</th><th class="right">PRICE</th><th class="right">24H CHANGE</th><th class="source-col">SOURCE</th></tr></thead><tbody id="assetRows"><tr><td colspan="5" class="empty">Connecting to market providers…</td></tr></tbody></table></div></div>
+  </section>
+  <section class="section-block insights-section" id="insights"><div class="section-heading"><div><div class="eyebrow">GO BEYOND THE NUMBERS</div><h2>More than a price tracker</h2><p class="section-intro">Tools and knowledge to help put global markets into context.</p></div></div>
+    <div class="feature-grid"><article class="feature-card"><span class="feature-icon">⇄</span><div><h3>Compare assets</h3><p>Compare market categories and review historical performance across different asset classes.</p><a href="#markets">Explore markets <span>→</span></a></div></article><article class="feature-card"><span class="feature-icon">⌁</span><div><h3>Economic indicators</h3><p>Explore inflation, interest rates, GDP and employment—and why these indicators matter.</p><a href="#news">Explore insights <span>→</span></a></div></article><article class="feature-card"><span class="feature-icon">▤</span><div><h3>Market explainers</h3><p>Clear, educational guides that explain the forces that can move global markets.</p><a href="#news">Read explainers <span>→</span></a></div></article></div>
+  </section>
+  <section class="section-block news-section" id="news"><div class="section-heading"><div><div class="eyebrow">STAY INFORMED</div><h2>Market headlines</h2><p class="section-intro">News availability depends on the configured news provider.</p></div></div><div class="news-grid" id="newsList"><div class="surface news-placeholder">Market headlines will appear when the news provider is connected.</div></div></section>
+  <p class="disclaimer">GlobalAsset provides market information for educational and informational purposes only. Data may be delayed, incomplete or unavailable. Nothing on this website is investment advice or a recommendation to buy or sell any asset.</p>
+</main>
+<footer><a class="footer-brand" href="./"><span class="brand-mark">G</span> GlobalAsset</a><span>© 2026 GlobalAsset</span><div><a href="#overview">About</a><a href="#markets">Data sources</a><a href="#insights">Methodology</a><a href="#overview">Privacy</a><a href="#overview">Contact</a><a href="./admin">Admin</a></div></footer>
+<script src="./js/app.js"></script>
+</body></html>
