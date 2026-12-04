@@ -1,0 +1,261 @@
+
+const cache = new Map();
+const TTL = 60 * 1000;
+
+const symbols = [
+  { id:"bitcoin", name:"Bitcoin", ticker:"BTC", kind:"Crypto", icon:"₿", provider:"coingecko", coinId:"bitcoin" },
+  { id:"ethereum", name:"Ethereum", ticker:"ETH", kind:"Crypto", icon:"Ξ", provider:"coingecko", coinId:"ethereum" },
+  { id:"solana", name:"Solana", ticker:"SOL", kind:"Crypto", icon:"◎", provider:"coingecko", coinId:"solana" },
+  { id:"apple", name:"Apple", ticker:"AAPL", kind:"Stocks", icon:"A", provider:"twelvedata", symbol:"AAPL" },
+  { id:"nvidia", name:"NVIDIA", ticker:"NVDA", kind:"Stocks", icon:"N", provider:"twelvedata", symbol:"NVDA" },
+  { id:"microsoft", name:"Microsoft", ticker:"MSFT", kind:"Stocks", icon:"M", provider:"twelvedata", symbol:"MSFT" },
+  { id:"sp500", name:"S&P 500", ticker:"SPX", kind:"Stocks", icon:"S", provider:"twelvedata", symbol:"SPX" },
+  { id:"gold", name:"Gold", ticker:"XAU/USD", kind:"Commodities", icon:"Au", provider:"twelvedata", symbol:"XAU/USD" },
+  { id:"oil", name:"Crude Oil", ticker:"WTI", kind:"Commodities", icon:"O", provider:"twelvedata", symbol:"WTI" },
+  { id:"eurusd", name:"Euro / US Dollar", ticker:"EUR/USD", kind:"Forex", icon:"€", provider:"twelvedata", symbol:"EUR/USD" },
+  { id:"gbpusd", name:"British Pound / US Dollar", ticker:"GBP/USD", kind:"Forex", icon:"£", provider:"twelvedata", symbol:"GBP/USD" },
+  { id:"usdjpy", name:"US Dollar / Japanese Yen", ticker:"USD/JPY", kind:"Forex", icon:"¥", provider:"twelvedata", symbol:"USD/JPY" }
+];
+
+function cached(key) {
+  const item = cache.get(key);
+  if (item && Date.now() - item.at < TTL) return item.value;
+  return null;
+}
+
+function save(key, value) {
+  cache.set(key, { at: Date.now(), value });
+  return value;
+}
+
+async function jsonFetch(url, headers = {}) {
+  const response = await fetch(url, {
+    headers,
+    signal: AbortSignal.timeout(12000)
+  });
+
+  if (!response.ok) {
+    throw new Error(`Provider returned HTTP ${response.status}`);
+  }
+
+  const data = await response.json();
+
+  if (data.status === "error" || data.code) {
+    throw new Error(data.message || "Provider request failed");
+  }
+
+  return data;
+}
+
+async function getCoinMarkets() {
+  const key = "coins";
+  const old = cached(key);
+  if (old) return old;
+
+  const apiKey = process.env.COINGECKO_API_KEY;
+  const headers = apiKey
+    ? { "x-cg-demo-api-key": apiKey }
+    : {};
+
+  const data = await jsonFetch(
+    "https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=bitcoin,ethereum,solana&price_change_percentage=24h",
+    headers
+  );
+
+  const mapped = data.map(x => ({
+    id: x.id,
+    name: x.name,
+    ticker: x.symbol.toUpperCase(),
+    kind: "Crypto",
+    icon: x.symbol.toUpperCase(),
+    price: x.current_price,
+    change24h: x.price_change_percentage_24h,
+    marketCap: x.market_cap,
+    source: "CoinGecko",
+    updatedAt: new Date().toISOString()
+  }));
+
+  return save(key, mapped);
+}
+
+async function getTwelveQuote(symbol) {
+  const key = `td:${symbol}`;
+  const old = cached(key);
+  if (old) return old;
+
+  if (!process.env.TWELVE_DATA_API_KEY) {
+    throw new Error("Twelve Data API key is not configured");
+  }
+
+  const url =
+    `https://api.twelvedata.com/quote?symbol=${encodeURIComponent(symbol)}&apikey=${encodeURIComponent(process.env.TWELVE_DATA_API_KEY)}`;
+
+  const d = await jsonFetch(url);
+  const price = Number(d.close || d.price);
+  const change = Number(d.percent_change);
+
+  if (!Number.isFinite(price)) {
+    throw new Error(d.message || `No quote available for ${symbol}`);
+  }
+
+  return save(key, {
+    price,
+    change24h: Number.isFinite(change) ? change : null,
+    source: "Twelve Data",
+    updatedAt: new Date().toISOString(),
+    currency: d.currency || "USD"
+  });
+}
+
+async function getAssetList() {
+  const coinPromise = getCoinMarkets().catch(e => ({
+    error: e.message
+  }));
+
+  const results = await Promise.all(
+    symbols
+      .filter(s => s.provider === "twelvedata")
+      .map(async s => {
+        try {
+          return {
+            ...s,
+            ...await getTwelveQuote(s.symbol)
+          };
+        } catch (e) {
+          return {
+            ...s,
+            price: null,
+            change24h: null,
+            error: e.message,
+            source: "Twelve Data"
+          };
+        }
+      })
+  );
+
+  const coins = await coinPromise;
+
+  const crypto = Array.isArray(coins)
+    ? coins
+    : symbols
+        .filter(s => s.kind === "Crypto")
+        .map(s => ({
+          ...s,
+          price: null,
+          change24h: null,
+          error: coins.error,
+          source: "CoinGecko"
+        }));
+
+  return [...crypto, ...results].map(
+    ({ provider, coinId, symbol, ...rest }) => rest
+  );
+}
+
+async function getHistory(symbol, interval = "1day", outputsize = 30) {
+  if (!process.env.TWELVE_DATA_API_KEY) {
+    throw new Error("Twelve Data API key is not configured");
+  }
+
+  const key = `history:${symbol}:${interval}:${outputsize}`;
+  const old = cached(key);
+  if (old) return old;
+
+  const url =
+    `https://api.twelvedata.com/time_series?symbol=${encodeURIComponent(symbol)}&interval=${encodeURIComponent(interval)}&outputsize=${outputsize}&apikey=${encodeURIComponent(process.env.TWELVE_DATA_API_KEY)}`;
+
+  const d = await jsonFetch(url);
+
+  if (!Array.isArray(d.values)) {
+    throw new Error(d.message || "Historical data unavailable");
+  }
+
+  return save(
+    key,
+    d.values.reverse().map(v => ({
+      time: v.datetime,
+      close: Number(v.close),
+      open: Number(v.open),
+      high: Number(v.high),
+      low: Number(v.low)
+    }))
+  );
+}
+
+async function convert(amount, from, to) {
+  if (from === to) {
+    return {
+      amount,
+      result: amount,
+      rate: 1,
+      source: "Identity"
+    };
+  }
+
+  if (!process.env.TWELVE_DATA_API_KEY) {
+    throw new Error("Currency conversion requires a Twelve Data API key");
+  }
+
+  const d = await jsonFetch(
+    `https://api.twelvedata.com/exchange_rate?symbol=${encodeURIComponent(from + "/" + to)}&apikey=${encodeURIComponent(process.env.TWELVE_DATA_API_KEY)}`
+  );
+
+  const rate = Number(d.rate);
+
+  if (!Number.isFinite(rate)) {
+    throw new Error(d.message || "Exchange rate unavailable");
+  }
+
+  return {
+    amount,
+    result: amount * rate,
+    rate,
+    from,
+    to,
+    source: "Twelve Data",
+    updatedAt: d.datetime || new Date().toISOString()
+  };
+}
+
+async function getNews() {
+  if (!process.env.FINNHUB_API_KEY) {
+    throw new Error("Finnhub API key is not configured");
+  }
+
+  const data = await jsonFetch(
+    `https://finnhub.io/api/v1/news?category=general&token=${encodeURIComponent(process.env.FINNHUB_API_KEY)}`
+  );
+
+  return data.slice(0, 20).map(n => ({
+    headline: n.headline,
+    summary: n.summary,
+    source: n.source,
+    url: n.url,
+    image: n.image,
+    datetime: n.datetime
+      ? new Date(n.datetime * 1000).toISOString()
+      : null
+  }));
+}
+
+function providers() {
+  return {
+    coingecko: !!process.env.COINGECKO_API_KEY || true,
+    twelveData: !!process.env.TWELVE_DATA_API_KEY,
+    finnhub: !!process.env.FINNHUB_API_KEY
+  };
+}
+
+function clearCache() {
+  cache.clear();
+}
+
+module.exports = {
+  symbols,
+  getAssetList,
+  getHistory,
+  convert,
+  getNews,
+  providers,
+  clearCache
+};
