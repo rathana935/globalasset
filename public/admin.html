@@ -1,0 +1,64 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GlobalAsset Admin</title>
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<header>
+  <a class="brand" href="/"><span class="logo">G</span>GlobalAsset</a>
+  <a href="/">← Public website</a>
+</header>
+<main>
+  <div class="eyebrow">ADMINISTRATION</div>
+  <h1>System status</h1>
+  <p class="sub">Private operations panel. Keep your admin key secret.</p>
+  <section class="panel" style="max-width:600px">
+    <label for="adminKey">Admin key</label>
+    <input
+      id="adminKey"
+      type="password"
+      placeholder="Enter ADMIN_KEY"
+      style="display:block;width:100%;padding:12px;border:1px solid var(--line);border-radius:9px;margin:8px 0 12px;background:var(--panel);color:var(--ink)"
+    >
+    <button class="primary" id="load">Load system status</button>
+    <pre id="output" style="white-space:pre-wrap;overflow-wrap:anywhere;color:var(--muted);font-size:13px"></pre>
+    <button class="outline" id="clear">Clear market cache</button>
+  </section>
+</main>
+<script>
+const key = () => document.getElementById("adminKey").value;
+const out = document.getElementById("output");
+
+document.getElementById("load").onclick = async () => {
+  try {
+    const r = await fetch("/api/admin/stats", {
+      headers: {"x-admin-key": key()}
+    });
+    const d = await r.json();
+    if (!r.ok) throw Error(d.error);
+    out.textContent = JSON.stringify(d, null, 2);
+  } catch (e) {
+    out.textContent = e.message;
+  }
+};
+
+document.getElementById("clear").onclick = async () => {
+  try {
+    const r = await fetch("/api/admin/cache/clear", {
+      method: "POST",
+      headers: {"x-admin-key": key()}
+    });
+    const d = await r.json();
+    if (!r.ok) throw Error(d.error);
+    out.textContent = d.message;
+  } catch (e) {
+    out.textContent = e.message;
+  }
+};
+</script>
+</body>
+</html>
