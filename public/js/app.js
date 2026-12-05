@@ -186,5 +186,35 @@
   $("#assetSort").addEventListener("change",renderRows);$("#assetSearch").addEventListener("input",renderRows);$("#searchForm").addEventListener("submit",e=>{e.preventDefault();$("#markets").scrollIntoView({behavior:"smooth"});renderRows();});
   $("#refresh").addEventListener("click",loadMarkets);$("#swap").addEventListener("click",()=>{const a=$("#from"),b=$("#to"),v=a.value;a.value=b.value;b.value=v;});
   $("#convert").addEventListener("click",convert);$("#chartAsset").addEventListener("change",()=>loadChart($("#chartAsset").value));
-  loadMarkets();loadNews();setInterval(()=>loadMarkets(false),300000);
+
+  // Load recent posts from the connected Blogger site via its public JSONP feed.
+  function loadBloggerPosts(){
+    const target=$("#bloggerFeed");
+    if(!target)return;
+    const blogHome="https://dailytechnologyhotnews.blogspot.com/";
+    const callbackName="globalAssetBloggerFeedCallback";
+    window[callbackName]=function(payload){
+      const entries=payload&&payload.feed&&payload.feed.entry?payload.feed.entry:[];
+      if(!entries.length){target.innerHTML='<div class="surface blogger-empty">No published articles were returned by Blogger yet. Visit the blog to browse all posts.</div>';return;}
+      const cards=entries.slice(0,6).map(entry=>{
+        const title=entry.title&&entry.title.$t?entry.title.$t:"Untitled article";
+        const linkEntry=(entry.link||[]).find(item=>item.rel==="alternate"&&item.type==="text/html");
+        const url=linkEntry&&linkEntry.href?linkEntry.href:blogHome;
+        let summary=entry.summary&&entry.summary.$t?entry.summary.$t:(entry.content&&entry.content.$t?entry.content.$t:"");
+        summary=summary.replace(/<script[\s\S]*?<\/script>/gi," ").replace(/<style[\s\S]*?<\/style>/gi," ").replace(/<[^>]*>/g," ").replace(/&nbsp;/g," ").replace(/&amp;/g,"&").replace(/&#39;/g,"'").replace(/&quot;/g,'"').replace(/\s+/g," ").trim();
+        const date=entry.published&&entry.published.$t?new Date(entry.published.$t):null;
+        const dateText=date&&!Number.isNaN(date.getTime())?date.toLocaleDateString(undefined,{year:"numeric",month:"short",day:"numeric"}):"Blogger article";
+        const thumb=entry.media$thumbnail&&entry.media$thumbnail.url?entry.media$thumbnail.url.replace(/\/s[0-9]+(-c)?\//,"/s640/"):"";
+        const image=thumb?'<img class="blogger-post-thumb" src="'+safe(thumb)+'" alt="" loading="lazy">':'<div class="blogger-post-thumb sprite-blog" aria-hidden="true"></div>';
+        return '<article class="blogger-post-card">'+image+'<div class="blogger-post-body"><div class="blogger-post-date">'+safe(dateText)+'</div><a class="blogger-post-title" href="'+safe(url)+'" target="_blank" rel="noopener noreferrer">'+safe(title)+'</a><p class="blogger-post-summary">'+safe(summary.slice(0,165))+(summary.length>165?"…":"")+'</p><a class="blogger-post-link" href="'+safe(url)+'" target="_blank" rel="noopener noreferrer">Continue reading on Blogger →</a></div></article>';
+      }).join("");
+      target.innerHTML=cards;
+    };
+    const script=document.createElement("script");
+    script.src=blogHome+"feeds/posts/default?alt=json-in-script&max-results=6&orderby=published&callback="+callbackName;
+    script.onerror=()=>{target.innerHTML='<div class="surface blogger-empty">The Blogger feed could not be loaded right now. You can still visit the original blog.</div>';};
+    document.head.appendChild(script);
+  }
+
+  loadMarkets();loadNews();loadBloggerPosts();setInterval(()=>loadMarkets(false),300000);
 })();
