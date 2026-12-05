@@ -76,6 +76,35 @@
       </article>
     </div>
     <div class="asset-heading"><div><div class="eyebrow">MARKET DIRECTORY</div><h2>Explore popular assets</h2><p>Search, filter and sort the market list.</p></div><div class="asset-tools"><label class="sort-control">Sort by <select id="assetSort"><option value="default">Default</option><option value="changeDesc">Top gainers</option><option value="changeAsc">Top losers</option><option value="priceDesc">Highest price</option><option value="nameAsc">Name A–Z</option></select></label><button class="refresh-button" id="refresh">↻ <span>Refresh data</span></button></div></div>
+    <section class="explorer-tools" id="explorerTools" aria-label="Asset explorer and investor calculator">
+      <div class="explorer-heading"><div><div class="eyebrow">ASSET EXPLORER</div><h2>Search, performance &amp; portfolio calculator</h2><p>Find supported assets, compare daily movers and estimate a position's unrealized profit or loss.</p></div></div>
+      <div class="explorer-grid">
+        <article class="surface explorer-card">
+          <div class="overline">MARKET SEARCH</div><h3>Find an asset</h3>
+          <label class="field-label" for="explorerSearch">Search by name, ticker or category</label>
+          <input class="explorer-input" id="explorerSearch" type="search" placeholder="Bitcoin, BTC, Apple, Gold…">
+          <label class="field-label" for="explorerPeriod">Performance window</label>
+          <select class="explorer-input" id="explorerPeriod"><option value="24h">24-hour performance</option></select>
+          <p class="field-help" id="explorerSearchStatus">Search filters the market directory below. Daily rankings use the latest provider-reported 24-hour change.</p>
+          <div class="mini-movers" id="explorerMovers"><span class="empty">Waiting for market quotes…</span></div>
+        </article>
+        <article class="surface explorer-card">
+          <div class="overline">INVESTOR TOOL</div><h3>Profit &amp; loss calculator</h3>
+          <label class="field-label" for="plAsset">Asset</label><select class="explorer-input" id="plAsset"><option value="">Choose an asset</option></select>
+          <div class="field-pair"><div><label class="field-label" for="plEntry">Purchase price (USD)</label><input class="explorer-input" id="plEntry" type="number" min="0" step="any" placeholder="e.g. 40000"></div><div><label class="field-label" for="plQuantity">Quantity</label><input class="explorer-input" id="plQuantity" type="number" min="0" step="any" placeholder="e.g. 0.05"></div></div>
+          <div class="pl-results" aria-live="polite">
+            <div><span>Current price</span><b id="plCurrent">—</b></div><div><span>Position value</span><b id="plValue">—</b></div><div><span>Cost basis</span><b id="plCost">—</b></div><div class="pl-total"><span>Estimated profit / loss</span><b id="plProfit">Enter your purchase details</b></div>
+          </div>
+          <p class="field-help" id="plNote">Uses the latest available quote. Excludes fees, taxes, spreads and currency effects. No trades are executed.</p>
+        </article>
+        <article class="surface explorer-card holder-card">
+          <div class="overline">ON-CHAIN ANALYTICS</div><h3>Largest crypto holders</h3>
+          <div class="holder-status"><span class="holder-status-dot"></span><b>Data provider not connected</b></div>
+          <p>Wallet-holder rankings require a blockchain analytics provider. GlobalAsset currently has price feeds, but does not yet have a verified on-chain holder data source.</p>
+          <small>Wallet addresses may represent exchanges, custodians or smart contracts—not necessarily individual people. Balances alone do not prove beneficial ownership.</small>
+        </article>
+      </div>
+    </section>
     <div class="surface asset-table-wrap"><div class="table-scroll"><table><thead><tr><th>ASSET</th><th>TYPE</th><th class="right">PRICE</th><th class="right">24H CHANGE</th><th class="source-col">SOURCE</th></tr></thead><tbody id="assetRows"><tr><td colspan="5" class="empty">Connecting to market providers…</td></tr></tbody></table></div></div>
   </section>
   <section class="section-block insights-section" id="insights"><div class="section-heading"><div><div class="eyebrow">GO BEYOND THE NUMBERS</div><h2>More than a price tracker</h2><p class="section-intro">Tools and knowledge to help put global markets into context.</p></div></div>
