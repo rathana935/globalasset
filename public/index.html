@@ -3,9 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="GlobalAsset — global financial intelligence. Explore cryptocurrency, stocks, indices, commodities and foreign exchange.">
+  <meta name="description" content="Explore global market prices, Bitcoin and cryptocurrency, stocks, gold, oil, forex exchange rates and free financial tools with GlobalAsset."><meta name="robots" content="index,follow,max-image-preview:large"><link rel="canonical" href="https://globalasset.onrender.com/"><meta property="og:type" content="website"><meta property="og:title" content="GlobalAsset — Global Markets, Asset Prices & Financial Tools"><meta property="og:description" content="Explore global market prices, stocks, crypto, commodities, forex and free financial tools."><meta property="og:url" content="https://globalasset.onrender.com/"><meta name="twitter:card" content="summary">
   <meta name="theme-color" content="#101a2b">
-  <title>GlobalAsset — Global financial intelligence</title>
+  <title>GlobalAsset – Global Market Prices, Stocks, Crypto, Gold & Forex</title>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"GlobalAsset","url":"https://globalasset.onrender.com/","description":"Global market prices, asset information and financial tools.","potentialAction":{"@type":"SearchAction","target":"https://globalasset.onrender.com/markets.html?q={search_term_string}","query-input":"required name=search_term_string"}}</script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
@@ -17,7 +18,7 @@
 <header class="site-header">
   <a class="brand" href="./"><span class="brand-mark">G</span><span>GlobalAsset</span></a>
   <nav class="main-nav" aria-label="Main navigation">
-    <a class="active" href="#overview">Overview</a><a href="#pulse">Market pulse</a><a href="#markets">Markets</a><a href="#tools">Tools</a><a href="#insights">Insights</a>
+    <a class="active" href="./">Overview</a><a href="./markets.html">Markets</a><a href="./crypto.html">Crypto</a><a href="./stocks.html">Stocks</a><a href="./tools.html">Tools</a><a href="./insights.html">Insights</a>
   </nav>
   <div class="header-actions"><span class="preview-label">GLOBAL MARKET DASHBOARD</span><button class="theme-toggle" id="theme" aria-label="Toggle color theme">☀</button><button class="menu-toggle" id="menuToggle" aria-label="Open menu">☰</button></div>
 </header>
@@ -112,12 +113,23 @@
     </section>
     <div class="surface asset-table-wrap"><div class="table-scroll"><table><thead><tr><th>ASSET</th><th>TYPE</th><th class="right">PRICE</th><th class="right">24H CHANGE</th><th class="source-col">SOURCE</th></tr></thead><tbody id="assetRows"><tr><td colspan="5" class="empty">Connecting to market providers…</td></tr></tbody></table></div></div>
   </section>
+  <section class="section-block" id="market-guides">
+    <div class="section-heading"><div><div class="eyebrow">EXPLORE GLOBAL MARKETS</div><h2>Market prices, asset guides & financial tools</h2><p class="section-intro">Browse dedicated market pages for prices, key terminology, market drivers and useful resources.</p></div></div>
+    <div class="feature-grid">
+      <article class="feature-card"><span class="feature-icon">◈</span><div><h3>Cryptocurrency prices</h3><p>Explore Bitcoin, Ethereum and the wider crypto market, with clear notes about quote availability and data timing.</p><a href="./crypto.html">Explore cryptocurrency <span>→</span></a></div></article>
+      <article class="feature-card"><span class="feature-icon">▥</span><div><h3>Stock market</h3><p>Learn about major shares and market benchmarks, including the difference between an index and an ETF proxy.</p><a href="./stocks.html">Explore stocks <span>→</span></a></div></article>
+      <article class="feature-card"><span class="feature-icon">Au</span><div><h3>Gold & commodities</h3><p>Understand gold and oil prices, common market symbols and the factors that can influence commodity markets.</p><a href="./commodities.html">Explore commodities <span>→</span></a></div></article>
+      <article class="feature-card"><span class="feature-icon">€</span><div><h3>Forex & exchange rates</h3><p>Explore currency pairs and reference exchange rates, including USD, EUR, GBP, JPY and KHR.</p><a href="./forex.html">Explore forex <span>→</span></a></div></article>
+      <article class="feature-card"><span class="feature-icon">⇄</span><div><h3>Financial calculators</h3><p>Convert currencies and estimate asset values with clear explanations of the calculations.</p><a href="./tools.html">Explore free tools <span>→</span></a></div></article>
+      <article class="feature-card"><span class="feature-icon">▤</span><div><h3>Market education</h3><p>Read beginner-friendly explainers about market movements, economic indicators and financial terminology.</p><a href="./insights.html">Read market guides <span>→</span></a></div></article>
+    </div>
+  </section>
   <section class="section-block insights-section" id="insights"><div class="section-heading"><div><div class="eyebrow">GO BEYOND THE NUMBERS</div><h2>More than a price tracker</h2><p class="section-intro">Tools and knowledge to help put global markets into context.</p></div></div>
     <div class="feature-grid"><article class="feature-card"><span class="feature-icon">⇄</span><div><h3>Compare assets</h3><p>Compare market categories and review historical performance across different asset classes.</p><a href="#markets">Explore markets <span>→</span></a></div></article><article class="feature-card"><span class="feature-icon">⌁</span><div><h3>Economic indicators</h3><p>Explore inflation, interest rates, GDP and employment—and why these indicators matter.</p><a href="#news">Explore insights <span>→</span></a></div></article><article class="feature-card"><span class="feature-icon">▤</span><div><h3>Market explainers</h3><p>Clear, educational guides that explain the forces that can move global markets.</p><a href="#news">Read explainers <span>→</span></a></div></article></div>
   </section>
   <section class="section-block news-section" id="news"><div class="section-heading"><div><div class="eyebrow">STAY INFORMED</div><h2>Market headlines</h2><p class="section-intro">News availability depends on the configured news provider.</p></div></div><div class="news-grid" id="newsList"><div class="surface news-placeholder">Market headlines will appear when the news provider is connected.</div></div></section>
   <p class="disclaimer">GlobalAsset provides market information for educational and informational purposes only. Data may be delayed, incomplete or unavailable. Nothing on this website is investment advice or a recommendation to buy or sell any asset.</p>
 </main>
-<footer><a class="footer-brand" href="./"><span class="brand-mark">G</span> GlobalAsset</a><span>© 2026 GlobalAsset</span><div><a href="#overview">About</a><a href="#markets">Data sources</a><a href="#insights">Methodology</a><a href="#overview">Privacy</a><a href="#overview">Contact</a><a href="./admin">Admin</a></div></footer>
+<footer><a class="footer-brand" href="./"><span class="brand-mark">G</span> GlobalAsset</a><span>© 2026 GlobalAsset</span><div><a href="./markets.html">Markets</a><a href="./tools.html">Tools</a><a href="./insights.html">Market guides</a><a href="#markets">Data sources</a><a href="#insights">Methodology</a><a href="./admin">Admin</a></div></footer>
 <script src="./js/app.js"></script>
 </body></html>
