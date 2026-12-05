@@ -262,11 +262,13 @@ async function convert(amount, from, to) {
   };
 }
 
-async function getNews() {
+async function getNews(requestedCategory = "general") {
+  const allowedCategories = new Set(["general", "crypto", "forex", "merger"]);
+  const category = allowedCategories.has(String(requestedCategory).toLowerCase()) ? String(requestedCategory).toLowerCase() : "general";
   if (!process.env.FINNHUB_API_KEY) throw new Error("Finnhub API key is not configured.");
   let data;
   try {
-    data = await jsonFetch("https://finnhub.io/api/v1/news?category=general&token=" + encodeURIComponent(process.env.FINNHUB_API_KEY));
+    data = await jsonFetch("https://finnhub.io/api/v1/news?category=" + encodeURIComponent(category) + "&token=" + encodeURIComponent(process.env.FINNHUB_API_KEY));
   } catch (error) {
     if (/HTTP 401|HTTP 403/i.test(error.message)) throw new Error("Finnhub rejected the news API key. Check FINNHUB_API_KEY in Render.");
     if (isRateLimit(error)) throw new Error("Finnhub news rate limit reached. Please try again later.");
