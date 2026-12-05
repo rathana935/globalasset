@@ -45,7 +45,7 @@ async function getHolders(chainValue, mintValue) {
   }
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) {
-    const message = payload.error || payload.message || (
+    const message = (typeof payload.error === "string" ? payload.error : payload.error && payload.error.message) || payload.message || (
       response.status === 401 ? "DexData rejected the API key. Check the key in Render." :
       response.status === 403 ? "DexData denied access. Check your DexData plan and endpoint permissions." :
       response.status === 429 ? "DexData rate limit or credit allowance reached. Try again later." :
