@@ -109,10 +109,16 @@
           <p class="field-help" id="plNote">Uses the latest available quote. Excludes fees, taxes, spreads and currency effects. No trades are executed.</p>
         </article>
         <article class="surface explorer-card holder-card">
-          <div class="overline">ON-CHAIN ANALYTICS</div><h3>Largest crypto holders</h3>
-          <div class="holder-status"><span class="holder-status-dot"></span><b>Data provider not connected</b></div>
-          <p>Wallet-holder rankings require a blockchain analytics provider. GlobalAsset currently has price feeds, but does not yet have a verified on-chain holder data source.</p>
-          <small>Wallet addresses may represent exchanges, custodians or smart contracts—not necessarily individual people. Balances alone do not prove beneficial ownership.</small>
+          <div class="overline">ON-CHAIN ANALYTICS</div>
+          <div class="holder-title-row"><h3>Largest crypto holders</h3><button class="refresh-button" id="onchainRefresh" type="button">Refresh ↻</button></div>
+          <div class="holder-status" id="onchainStatus"><span class="holder-status-dot"></span><b>Checking provider connection…</b></div>
+          <div class="holder-controls"><label class="field-label" for="onchainToken">Ethereum token</label>
+            <select class="explorer-input" id="onchainToken"><option value="usdt">Tether (USDT)</option><option value="usdc">USD Coin (USDC)</option><option value="weth">Wrapped Ether (WETH)</option><option value="link">Chainlink (LINK)</option><option value="uni">Uniswap (UNI)</option></select>
+          </div>
+          <p class="onchain-message" id="onchainMessage" aria-live="polite">Loading indexed holder data…</p>
+          <div class="holder-table-wrap"><table class="holder-table"><thead><tr><th>#</th><th>WALLET</th><th class="right">TOKEN BALANCE</th><th class="right">EST. USD</th></tr></thead><tbody id="onchainRows"><tr><td colspan="4" class="empty">Waiting for provider…</td></tr></tbody></table></div>
+          <div class="onchain-meta" id="onchainUpdated">Source: Bitquery · Ethereum</div>
+          <small>Wallet addresses may represent exchanges, custodians, smart contracts or other entities—not necessarily individual people. Balances alone do not prove beneficial ownership. USD values are estimates based on a separate market-price feed.</small>
         </article>
       </div>
     </section>
