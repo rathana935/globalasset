@@ -32,6 +32,7 @@
     economy:"https://images.unsplash.com/photo-1618044733300-9472054094ee?auto=format&fit=crop&w=900&q=80",
     markets:"https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=900&q=80"
   };
+  function safeLink(value){try{const u=new URL(value||"");return ["http:","https:"].includes(u.protocol)?u.href:"#";}catch{return "#";}}
   function safeImage(value,headline=""){
     try { const u=new URL(value||"",location.href); if(!["http:","https:"].includes(u.protocol)) throw new Error(); return u.href; }
     catch {
@@ -48,7 +49,7 @@
     const list=items.filter(x=>(String(x.headline||"")+" "+String(x.source||"")+" "+String(x.summary||"")).toLowerCase().includes(q));
     grid.innerHTML=list.length?list.map(x=>{
       const image=safeImage(x.image,x.headline);
-      const link=safeImage(x.url,"");
+      const link=safeLink(x.url);
       const date=x.datetime&&Number.isFinite(new Date(x.datetime).getTime())?new Date(x.datetime).toLocaleString():"Date not provided";
       return '<article class="surface content-card news-card"><div class="news-image-wrap"><img class="news-image" src="'+esc(image)+'" alt="News image for '+esc(x.headline||"market news")+'" loading="lazy" decoding="async"><span class="news-image-label">'+esc(x.source||"Market news")+'</span></div><div class="news-card-body"><span class="kicker">'+esc(x.source||"Market news")+'</span><h2>'+esc(x.headline||"Market headline")+'</h2><p>'+esc((x.summary||"").slice(0,230))+'</p><span class="content-meta">'+esc(date)+'</span><a class="read-link" href="'+esc(link)+'" target="_blank" rel="noopener noreferrer">Read at original publisher ↗</a></div></article>';
     }).join(""):'<div class="content-state">No matching headlines are available. Try another category or search term.</div>';
