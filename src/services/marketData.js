@@ -5,6 +5,7 @@ const TTL = 5 * 60 * 1000;
 const STALE_TTL = 30 * 60 * 1000;
 const COIN_TTL = 60 * 1000;
 const FX_TTL = 12 * 60 * 60 * 1000;
+const FMP_TTL = 6 * 60 * 60 * 1000;
 const TWELVE_DATA_MIN_INTERVAL = 1200;
 let twelveDataQueue = Promise.resolve();
 let twelveDataNextRequestAt = 0;
@@ -15,10 +16,10 @@ const symbols = [
   { id:"bitcoin", name:"Bitcoin", ticker:"BTC", kind:"Crypto", icon:"₿", provider:"coingecko", coinId:"bitcoin" },
   { id:"ethereum", name:"Ethereum", ticker:"ETH", kind:"Crypto", icon:"Ξ", provider:"coingecko", coinId:"ethereum" },
   { id:"solana", name:"Solana", ticker:"SOL", kind:"Crypto", icon:"◎", provider:"coingecko", coinId:"solana" },
-  { id:"apple", name:"Apple", ticker:"AAPL", kind:"Stocks", icon:"A", provider:"twelvedata", symbol:"AAPL", yahooSymbol:"AAPL" },
-  { id:"nvidia", name:"NVIDIA", ticker:"NVDA", kind:"Stocks", icon:"N", provider:"twelvedata", symbol:"NVDA", yahooSymbol:"NVDA" },
-  { id:"microsoft", name:"Microsoft", ticker:"MSFT", kind:"Stocks", icon:"M", provider:"twelvedata", symbol:"MSFT", yahooSymbol:"MSFT" },
-  { id:"sp500", name:"S&P 500", ticker:"SPY", kind:"Stocks", icon:"S", provider:"twelvedata", symbol:"SPY", yahooSymbol:"SPY", instrumentType:"ETF proxy" },
+  { id:"apple", name:"Apple", ticker:"AAPL", kind:"Stocks", icon:"A", provider:"twelvedata", symbol:"AAPL", yahooSymbol:"AAPL", fmpSymbol:"AAPL" },
+  { id:"nvidia", name:"NVIDIA", ticker:"NVDA", kind:"Stocks", icon:"N", provider:"twelvedata", symbol:"NVDA", yahooSymbol:"NVDA", fmpSymbol:"NVDA" },
+  { id:"microsoft", name:"Microsoft", ticker:"MSFT", kind:"Stocks", icon:"M", provider:"twelvedata", symbol:"MSFT", yahooSymbol:"MSFT", fmpSymbol:"MSFT" },
+  { id:"sp500", name:"S&P 500", ticker:"SPY", kind:"Stocks", icon:"S", provider:"twelvedata", symbol:"SPY", yahooSymbol:"SPY", fmpSymbol:"SPY", instrumentType:"ETF proxy" },
   { id:"gold", name:"Gold", ticker:"XAU/USD", kind:"Commodities", icon:"Au", provider:"twelvedata", symbol:"XAU/USD", yahooSymbol:"XAUUSD=X", instrumentType:"Spot proxy" },
   { id:"oil", name:"Crude Oil", ticker:"WTI", kind:"Commodities", icon:"O", provider:"twelvedata", symbol:"WTI", yahooSymbol:"CL=F", instrumentType:"Futures proxy" },
   { id:"eurusd", name:"Euro / US Dollar", ticker:"EUR/USD", kind:"Forex", icon:"€", provider:"twelvedata", symbol:"EUR/USD", yahooSymbol:"EURUSD=X" },
@@ -139,6 +140,43 @@ async function getTwelveQuote(asset) {
   });
 }
 
+async function getFmpQuote(asset) {
+  if (!process.env.FMP_API_KEY || !asset.fmpSymbol) {
+    throw new Error("FMP EOD feed is not configured for this asset.");
+  }
+  const key = "fmp:eod:" + asset.fmpSymbol;
+  const old = cached(key, FMP_TTL);
+  if (old) return old;
+  const to = new Date();
+  const from = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000);
+  const date = d => d.toISOString().slice(0, 10);
+  const url = "https://financialmodelingprep.com/stable/historical-price-eod/light?symbol=" +
+    encodeURIComponent(asset.fmpSymbol) + "&from=" + date(from) + "&to=" + date(to) +
+    "&apikey=" + encodeURIComponent(process.env.FMP_API_KEY);
+  const data = await jsonFetch(url);
+  if (!Array.isArray(data) || !data.length) {
+    const detail = data && (data["Error Message"] || data.message || data.error);
+    throw new Error(detail || "FMP returned no end-of-day prices for " + asset.fmpSymbol + ".");
+  }
+  const rows = data.filter(row => row && row.date && Number.isFinite(Number(row.price)))
+    .sort((a, b) => String(a.date).localeCompare(String(b.date)));
+  if (!rows.length) throw new Error("FMP returned no valid end-of-day prices.");
+  const latest = rows[rows.length - 1];
+  const previous = rows.length > 1 ? rows[rows.length - 2] : null;
+  const price = Number(latest.price);
+  const change24h = previous && Number(previous.price) !== 0
+    ? ((price - Number(previous.price)) / Number(previous.price)) * 100
+    : null;
+  return save(key, {
+    price,
+    change24h,
+    currency: "USD",
+    source: "Financial Modeling Prep (EOD)",
+    updatedAt: new Date(latest.date + "T21:00:00Z").toISOString(),
+    warning: "End-of-day closing price; not a live or intraday quote."
+  });
+}
+
 async function getAssetQuote(asset) {
   if (asset.provider === "coingecko") return null;
   let primaryError = null;
@@ -147,17 +185,31 @@ async function getAssetQuote(asset) {
   } catch (error) {
     primaryError = error;
   }
+  let fmpError = null;
+  try {
+    const eod = await getFmpQuote(asset);
+    return primaryError ? { ...eod, warning: "Twelve Data unavailable. " + eod.warning } : eod;
+  } catch (error) {
+    fmpError = error;
+  }
   try {
     const backup = await getYahooQuote(asset);
-    return primaryError && isRateLimit(primaryError)
-      ? { ...backup, warning: "Twelve Data rate limit reached. " + backup.warning }
-      : backup;
+    return {
+      ...backup,
+      warning: (primaryError ? "Twelve Data unavailable. " : "") +
+        (fmpError && process.env.FMP_API_KEY && asset.fmpSymbol ? "FMP EOD unavailable. " : "") +
+        (backup.warning || "")
+    };
   } catch (backupError) {
-    const previous = staleCached("td:" + asset.symbol) || staleCached("yahoo:" + asset.yahooSymbol);
+    const previous = staleCached("td:" + asset.symbol) ||
+      staleCached("fmp:eod:" + asset.fmpSymbol) ||
+      staleCached("yahoo:" + asset.yahooSymbol);
     if (previous) {
-      return { ...previous, isStale: true, warning: "Showing a previously cached quote because both live quote requests failed." };
+      return { ...previous, isStale: true, warning: "Showing a previously cached quote because the current provider requests failed." };
     }
-    throw new Error("Twelve Data: " + primaryError.message + " · Backup feed: " + backupError.message);
+    throw new Error("Twelve Data: " + primaryError.message +
+      (fmpError ? " · FMP: " + fmpError.message : "") +
+      " · Yahoo backup: " + backupError.message);
   }
 }
 
@@ -288,6 +340,7 @@ function providers() {
       coolingDown: Date.now() < twelveDataCooldownUntil,
       cooldownUntil: twelveDataCooldownUntil ? new Date(twelveDataCooldownUntil).toISOString() : null
     },
+    fmp: { available: Boolean(process.env.FMP_API_KEY), apiKeyConfigured: Boolean(process.env.FMP_API_KEY), access: "Basic plan supports end-of-day data; not real-time; 250 calls/day" },
     yahooFinance: { available: true, access: "unofficial public chart endpoint; may be delayed or restricted" },
     exchangeRates: { available: true, access: "free daily reference rates; not a live trading feed" },
     finnhub: { available: Boolean(process.env.FINNHUB_API_KEY), apiKeyConfigured: Boolean(process.env.FINNHUB_API_KEY) }
