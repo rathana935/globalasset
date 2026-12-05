@@ -91,3 +91,8 @@
 .holder-card p{font-size:11px;color:var(--muted);line-height:1.65}.holder-card small{display:block;font-size:9px;color:var(--muted);line-height:1.6;border-top:1px solid var(--line);padding-top:11px}
 @media(max-width:950px){.explorer-grid{grid-template-columns:1fr 1fr}.holder-card{grid-column:1/-1}}
 @media(max-width:620px){.explorer-grid{grid-template-columns:1fr}.holder-card{grid-column:auto}.explorer-card{padding:16px}}
+
+/* Cross-asset value calculator */
+.tool-divider{height:1px;background:var(--line);margin:24px 0 20px}
+.asset-tool-result{display:flex;flex-direction:column;gap:5px;padding:13px;margin-top:12px;border:1px solid var(--line);border-radius:8px;background:var(--bg2);font-size:11px;color:var(--muted)}
+.asset-tool-result strong{font:700 21px Manrope;color:var(--ink);font-variant-numeric:tabular-nums}
