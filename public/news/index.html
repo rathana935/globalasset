@@ -1,14 +1,83 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Market News Today | Crypto, Forex & Global Markets – GlobalAsset</title><meta name="description" content="Browse market headlines covering global financial markets, cryptocurrency and forex. Headlines link to original publishers; availability depends on the configured news feed."><meta name="robots" content="index,follow"><link rel="canonical" href="https://globalasset.onrender.com/news/"><meta property="og:title" content="Global Market News | GlobalAsset"><meta property="og:description" content="Market headlines across financial markets, crypto and forex."><link rel="stylesheet" href="../css/style.css"><link rel="stylesheet" href="../css/content.css"></head><body><header class="site-header"><a class="brand" href="../"><span class="brand-mark">G</span><span>GlobalAsset</span></a><nav class="main-nav" aria-label="Main navigation"><a href="../">Overview</a><a href="../markets.html">Markets</a><a href="../crypto.html">Crypto</a><a href="../stocks.html">Stocks</a><a href="../tools.html">Tools</a><a href="../insights.html">Insights</a><a href="../news/" class="active">News</a><a href="../blog/">Blog</a></nav><div class="header-actions"><span class="preview-label">GLOBAL FINANCIAL INTELLIGENCE</span></div></header>
-<main class="content-page"><div class="breadcrumb"><a href="../">Home</a> / News</div><section class="content-hero"><div class="eyebrow">GLOBAL MARKET HEADLINES</div><h1>Market news</h1><p>Follow selected headlines from the connected news feed. GlobalAsset displays headline information and brief provider summaries, then sends readers to the original publisher for the full report.</p></section>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Market News Today | Crypto, Forex & Global Markets – GlobalAsset</title>
+<meta name="description" content="Browse market headlines covering global financial markets, cryptocurrency, stocks and forex. Every story includes a relevant image and links to its original publisher.">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="canonical" href="https://globalasset.onrender.com/news/">
+<meta property="og:type" content="website"><meta property="og:title" content="Global Market News | GlobalAsset"><meta property="og:description" content="Market headlines across financial markets, crypto and forex.">
+<link rel="stylesheet" href="../css/style.css"><link rel="stylesheet" href="../css/content.css">
+</head>
+<body>
+<header class="site-header"><a class="brand" href="../"><span class="brand-mark">G</span><span>GlobalAsset</span></a><nav class="main-nav" aria-label="Main navigation"><a href="../">Overview</a><a href="../markets.html">Markets</a><a href="../crypto.html">Crypto</a><a href="../stocks.html">Stocks</a><a href="../tools.html">Tools</a><a href="../insights.html">Insights</a><a href="../news/" class="active">News</a><a href="../blog/">Blog</a></nav><div class="header-actions"><span class="preview-label">GLOBAL FINANCIAL INTELLIGENCE</span></div></header>
+<main class="content-page">
+<div class="breadcrumb"><a href="../">Home</a> / News</div>
+<section class="content-hero"><div class="eyebrow">GLOBAL MARKET HEADLINES</div><h1>Market news</h1><p>Follow selected headlines from the connected news feed. Each story includes a relevant thumbnail where available, a short provider summary and a link to the original publisher for full coverage.</p></section>
 <div class="content-tools"><input id="newsSearch" type="search" placeholder="Search headlines or publishers…" aria-label="Search news"><div class="content-tabs" id="newsTabs"><button class="active" data-category="general">Top news</button><button data-category="crypto">Crypto</button><button data-category="forex">Forex</button><button data-category="merger">Company news</button></div></div>
-<p class="content-meta" id="newsStatus" aria-live="polite">Loading headlines…</p><section class="content-grid" id="newsGrid" aria-live="polite"><div class="content-state">Connecting to the news provider…</div></section>
-<div class="article-note">News feed availability depends on the Finnhub API key and its plan limits. Headlines and summaries are provided by third parties; article rights remain with their publishers. This page is informational and is not investment advice.</div></main><footer class="content-footer"><a class="footer-brand" href="../"><span class="brand-mark">G</span> GlobalAsset</a><span>© 2026 GlobalAsset · Informational content only</span><div><a href="/news/">News</a><a href="/blog/">Blog</a><a href="/markets.html">Markets</a><a href="/tools.html">Tools</a></div></footer>
+<p class="content-meta" id="newsStatus" aria-live="polite">Loading headlines…</p>
+<section class="content-grid news-grid" id="newsGrid" aria-live="polite"><div class="content-state">Connecting to the news provider…</div></section>
+<div class="article-note">Headlines, summaries and publisher images are supplied by third parties and remain subject to their respective rights. News availability depends on the Finnhub API key and plan limits. This page is informational and is not investment advice.</div>
+</main>
+<footer class="content-footer"><a class="footer-brand" href="../"><span class="brand-mark">G</span> GlobalAsset</a><span>© 2026 GlobalAsset · Informational content only</span><div><a href="/news/">News</a><a href="/blog/">Blog</a><a href="/markets.html">Markets</a><a href="/tools.html">Tools</a></div></footer>
 <script>
-(()=>{const grid=document.getElementById("newsGrid"),status=document.getElementById("newsStatus"),search=document.getElementById("newsSearch");let category="general",items=[];
-const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-function render(){const q=search.value.trim().toLowerCase(),list=items.filter(x=>(x.headline+" "+x.source+" "+x.summary).toLowerCase().includes(q));grid.innerHTML=list.length?list.map(x=>'<article class="surface content-card"><span class="kicker">'+esc(x.source||"Market news")+'</span><h2>'+esc(x.headline)+'</h2><p>'+esc((x.summary||"").slice(0,210))+'</p><span class="content-meta">'+(x.datetime?new Date(x.datetime).toLocaleString():"Date not provided")+'</span><a class="read-link" href="'+esc(x.url)+'" target="_blank" rel="noopener noreferrer">Read at original publisher ↗</a></article>').join(""):'<div class="content-state">No matching headlines are available. Try another category or search term.</div>';status.textContent=list.length+" headline"+(list.length===1?"":"s")+" shown · "+(category==="general"?"Top news":category)+" feed";}
-async function load(){grid.innerHTML='<div class="content-state">Loading '+esc(category)+' headlines…</div>';status.textContent="Requesting news feed…";try{const r=await fetch("https://globalasset.onrender.com/api/market/news?category="+encodeURIComponent(category));const d=await r.json();if(!r.ok)throw new Error(d.error||"News provider unavailable.");items=d.articles||[];if(!items.length)throw new Error(d.error||"No headlines were returned by the provider.");render();}catch(e){items=[];grid.innerHTML='<div class="content-state">'+esc(e.message)+'<br><br>News requires a valid FINNHUB_API_KEY configured on the GlobalAsset server. Market data pages remain available without this key.</div>';status.textContent="News feed unavailable";}}
-document.getElementById("newsTabs").addEventListener("click",e=>{const b=e.target.closest("button[data-category]");if(!b)return;document.querySelectorAll("#newsTabs button").forEach(x=>x.classList.toggle("active",x===b));category=b.dataset.category;load();});search.addEventListener("input",render);load();})();
-</script></body></html>
+(()=> {
+  const grid=document.getElementById("newsGrid"),status=document.getElementById("newsStatus"),search=document.getElementById("newsSearch");
+  let category="general",items=[];
+  const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const fallbackImages={
+    crypto:"https://images.unsplash.com/photo-1639762681485-074b7f938ba0?auto=format&fit=crop&w=900&q=80",
+    forex:"https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?auto=format&fit=crop&w=900&q=80",
+    security:"https://images.unsplash.com/photo-1563013544-824ae1b704d3?auto=format&fit=crop&w=900&q=80",
+    economy:"https://images.unsplash.com/photo-1618044733300-9472054094ee?auto=format&fit=crop&w=900&q=80",
+    markets:"https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=900&q=80"
+  };
+  function safeImage(value,headline=""){
+    try { const u=new URL(value||"",location.href); if(!["http:","https:"].includes(u.protocol)) throw new Error(); return u.href; }
+    catch {
+      const text=String(headline).toLowerCase();
+      if(/hack|security|wallet|theft|fraud|quantum|cyber/.test(text)) return fallbackImages.security;
+      if(/bitcoin|crypto|blockchain|coinbase|stablecoin|token/.test(text)) return fallbackImages.crypto;
+      if(/treasury|dollar|yield|forex|currency|rate/.test(text)) return fallbackImages.forex;
+      if(/econom|inflation|global|policy|bank/.test(text)) return fallbackImages.economy;
+      return fallbackImages.markets;
+    }
+  }
+  function render(){
+    const q=search.value.trim().toLowerCase();
+    const list=items.filter(x=>(String(x.headline||"")+" "+String(x.source||"")+" "+String(x.summary||"")).toLowerCase().includes(q));
+    grid.innerHTML=list.length?list.map(x=>{
+      const image=safeImage(x.image,x.headline);
+      const link=safeImage(x.url,"");
+      const date=x.datetime&&Number.isFinite(new Date(x.datetime).getTime())?new Date(x.datetime).toLocaleString():"Date not provided";
+      return '<article class="surface content-card news-card"><div class="news-image-wrap"><img class="news-image" src="'+esc(image)+'" alt="News image for '+esc(x.headline||"market news")+'" loading="lazy" decoding="async"><span class="news-image-label">'+esc(x.source||"Market news")+'</span></div><div class="news-card-body"><span class="kicker">'+esc(x.source||"Market news")+'</span><h2>'+esc(x.headline||"Market headline")+'</h2><p>'+esc((x.summary||"").slice(0,230))+'</p><span class="content-meta">'+esc(date)+'</span><a class="read-link" href="'+esc(link)+'" target="_blank" rel="noopener noreferrer">Read at original publisher ↗</a></div></article>';
+    }).join(""):'<div class="content-state">No matching headlines are available. Try another category or search term.</div>';
+    status.textContent=list.length+" headline"+(list.length===1?"":"s")+" shown · "+(category==="general"?"Top news":category)+" feed";
+  }
+  async function load(){
+    grid.innerHTML='<div class="content-state">Loading '+esc(category)+' headlines…</div>';status.textContent="Requesting news feed…";
+    try{
+      const r=await fetch("https://globalasset.onrender.com/api/market/news?category="+encodeURIComponent(category));
+      const d=await r.json();if(!r.ok)throw new Error(d.error||"News provider unavailable.");
+      items=(d.articles||[]).filter(x=>x&&x.headline&&x.url);
+      if(!items.length)throw new Error(d.error||"No headlines were returned by the provider.");
+      render();
+    }catch(e){
+      items=[];grid.innerHTML='<div class="content-state">'+esc(e.message)+'<br><br>News requires a valid FINNHUB_API_KEY configured on the GlobalAsset server. Market data pages remain available without this key.</div>';
+      status.textContent="News feed unavailable";
+    }
+  }
+  grid.addEventListener("error",e=>{
+    if(e.target.matches("img.news-image")&&!e.target.dataset.fallback){
+      e.target.dataset.fallback="1";e.target.src=fallbackImages.markets;
+    }
+  },true);
+  document.getElementById("newsTabs").addEventListener("click",e=>{
+    const b=e.target.closest("button[data-category]");if(!b)return;
+    document.querySelectorAll("#newsTabs button").forEach(x=>x.classList.toggle("active",x===b));
+    category=b.dataset.category;load();
+  });
+  search.addEventListener("input",render);load();
+})();
+</script>
+</body></html>
