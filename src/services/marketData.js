@@ -16,7 +16,7 @@ const symbols = [
   { id:"nvidia", name:"NVIDIA", ticker:"NVDA", kind:"Stocks", icon:"N", provider:"market", symbol:"NVDA", yahooSymbol:"NVDA", fmpSymbol:"NVDA" },
   { id:"microsoft", name:"Microsoft", ticker:"MSFT", kind:"Stocks", icon:"M", provider:"market", symbol:"MSFT", yahooSymbol:"MSFT", fmpSymbol:"MSFT" },
   { id:"sp500", name:"S&P 500", ticker:"SPY", kind:"Stocks", icon:"S", provider:"market", symbol:"SPY", yahooSymbol:"SPY", fmpSymbol:"SPY", instrumentType:"ETF proxy" },
-  { id:"gold", name:"Gold", ticker:"XAU/USD", kind:"Commodities", icon:"Au", provider:"market", symbol:"XAU/USD", yahooSymbol:"XAUUSD=X", instrumentType:"Spot proxy" },
+  { id:"gold", name:"Gold", ticker:"XAU/USD", kind:"Commodities", icon:"Au", provider:"market", symbol:"XAU/USD", yahooSymbol:"GC=F", instrumentType:"Gold futures proxy" },
   { id:"oil", name:"Crude Oil", ticker:"WTI", kind:"Commodities", icon:"O", provider:"market", symbol:"WTI", yahooSymbol:"CL=F", instrumentType:"Futures proxy" },
   { id:"eurusd", name:"Euro / US Dollar", ticker:"EUR/USD", kind:"Forex", icon:"€", provider:"market", symbol:"EUR/USD", yahooSymbol:"EURUSD=X" },
   { id:"gbpusd", name:"British Pound / US Dollar", ticker:"GBP/USD", kind:"Forex", icon:"£", provider:"market", symbol:"GBP/USD", yahooSymbol:"GBPUSD=X" },
@@ -131,17 +131,19 @@ async function getFmpQuote(asset) {
 
 async function getAssetQuote(asset) {
   let fmpError = null;
-  try {
-    const eod = await getFmpQuote(asset);
-    return eod;
-  } catch (error) {
-    fmpError = error;
+  if (asset.fmpSymbol && process.env.FMP_API_KEY) {
+    try {
+      const eod = await getFmpQuote(asset);
+      return eod;
+    } catch (error) {
+      fmpError = error;
+    }
   }
   try {
     const backup = await getYahooQuote(asset);
     return {
       ...backup,
-      warning: (fmpError && process.env.FMP_API_KEY && asset.fmpSymbol ? "FMP EOD unavailable. " : "") +
+      warning: (fmpError ? "FMP EOD unavailable. " : "") +
         (backup.warning || "")
     };
   } catch (backupError) {
