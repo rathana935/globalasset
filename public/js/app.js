@@ -107,33 +107,6 @@
       msg.textContent="Based on "+asset.name+" quote from "+(asset.source||"market provider")+(asset.updatedAt?" · quote updated "+new Date(asset.updatedAt).toLocaleString():"")+rateText+". Excludes fees and taxes.";
     }catch(e){out.textContent="Asset value: "+money(nativeValue,sourceCurrency);msg.textContent="Could not convert to "+currency+": "+e.message+" The value above is in "+sourceCurrency+".";}
   }
-  function renderOnchainStatus(text,configured){const el=$("#onchainStatus");if(!el)return;el.innerHTML='<span class="holder-status-dot"></span><b>'+safe(text)+'</b>';el.classList.toggle("connected",Boolean(configured));}
-  function formatHolderChange(change){
-    if(!change||change.count==null)return "—";
-    const pctValue=change.pct==null?"":" ("+(Number(change.pct)>0?"+":"")+Number(change.pct).toFixed(2)+"%)";
-    return (Number(change.count)>0?"+":"")+Number(change.count).toLocaleString("en-US")+pctValue;
-  }
-  async function loadOnchainHolders(){
-    const chain=$("#onchainChain")?.value||"SOL",mint=$("#onchainMint")?.value.trim()||"",message=$("#onchainMessage"),button=$("#onchainRefresh");
-    if(!message)return;if(!mint){message.textContent="Enter a token mint or contract address to look up holder analytics.";return;}
-    if(button)button.disabled=true;message.textContent="Requesting holder analytics from DexData…";
-    $("#holderCount").textContent="—";$("#holder24h").textContent="—";$("#holder7d").textContent="—";$("#holder30d").textContent="—";$("#holderOrigin").textContent="Loading holder acquisition breakdown…";
-    try{
-      const d=await api("/api/market/onchain/holders?chain="+encodeURIComponent(chain)+"&mint="+encodeURIComponent(mint));
-      renderOnchainStatus("Request successful · "+d.network,true);
-      $("#holderCount").textContent=d.count==null?"Unavailable":Number(d.count).toLocaleString("en-US");
-      $("#holder24h").textContent=formatHolderChange(d.change?.h24);$("#holder7d").textContent=formatHolderChange(d.change?.d7);$("#holder30d").textContent=formatHolderChange(d.change?.d30);
-      const origin=d.origin||{};
-      $("#holderOrigin").textContent="Acquisition breakdown · Bought: "+(origin.bought==null?"—":Number(origin.bought).toLocaleString("en-US"))+" · Received: "+(origin.received==null?"—":Number(origin.received).toLocaleString("en-US"))+" · Airdropped: "+(origin.airdropped==null?"—":Number(origin.airdropped).toLocaleString("en-US"));
-      message.textContent="Holder analytics loaded for "+d.mint+".";
-      $("#onchainUpdated").textContent="Source: "+d.provider+" · "+d.network+" · Updated "+new Date(d.updatedAt).toLocaleString();
-    }catch(e){renderOnchainStatus("Provider request failed",false);message.textContent=e.message||"Holder analytics could not be loaded.";$("#holderOrigin").textContent="No holder breakdown available.";$("#onchainUpdated").textContent="Source: DexData · "+chain;}
-    finally{if(button)button.disabled=false;}
-  }
-  async function checkOnchainStatus(){
-    try{const d=await api("/api/market/onchain/status");renderOnchainStatus(d.configured?"API key detected · DexData":"Setup required · DexData",d.configured);$("#onchainMessage").textContent=d.message||"Enter a token address to begin.";}
-    catch(e){renderOnchainStatus("Backend unavailable",false);$("#onchainMessage").textContent=e.message;}
-  }
   function updateMetric(id,a){
     const p=$(id+"Price"),c=$(id+"Change");
     p.textContent=a?.price!=null?money(a.price,a.currency||"USD"):"—";
@@ -208,11 +181,10 @@
   function openAssetChart(id){const select=$("#chartAsset");if(!select||![...select.options].some(option=>option.value===id))return;select.value=id;loadChart(id);document.querySelector(".chart-surface")?.scrollIntoView({behavior:"smooth",block:"center"});}
   document.addEventListener("click",event=>{const target=event.target.closest("[data-asset-id]");if(target)openAssetChart(target.dataset.assetId);});
   document.addEventListener("keydown",event=>{if((event.key==="Enter"||event.key===" ")&&event.target.matches("[data-asset-id][role=button]")){event.preventDefault();openAssetChart(event.target.dataset.assetId);}});
-  $("#onchainRefresh").addEventListener("click",loadOnchainHolders);$("#onchainMint").addEventListener("keydown",e=>{if(e.key==="Enter")loadOnchainHolders();});
   $("#assetKindTool").addEventListener("change",populateAssetTool);$("#assetToolCalculate").addEventListener("click",calculateAssetValue);
   $("#explorerSearch").addEventListener("input",()=>{$("#assetSearch").value=$("#explorerSearch").value;renderRows();});$("#plAsset").addEventListener("change",calculateProfitLoss);$("#plEntry").addEventListener("input",calculateProfitLoss);$("#plQuantity").addEventListener("input",calculateProfitLoss);
   $("#assetSort").addEventListener("change",renderRows);$("#assetSearch").addEventListener("input",renderRows);$("#searchForm").addEventListener("submit",e=>{e.preventDefault();$("#markets").scrollIntoView({behavior:"smooth"});renderRows();});
   $("#refresh").addEventListener("click",loadMarkets);$("#swap").addEventListener("click",()=>{const a=$("#from"),b=$("#to"),v=a.value;a.value=b.value;b.value=v;});
   $("#convert").addEventListener("click",convert);$("#chartAsset").addEventListener("change",()=>loadChart($("#chartAsset").value));
-  loadMarkets();loadNews();checkOnchainStatus();setInterval(()=>loadMarkets(false),300000);
+  loadMarkets();loadNews();setInterval(()=>loadMarkets(false),300000);
 })();
