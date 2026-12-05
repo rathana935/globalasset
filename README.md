@@ -38,7 +38,7 @@ For development with automatic restart, run `npm run dev`.
 | `PORT` | No | Server port; hosting platforms usually set this automatically |
 | `ADMIN_KEY` | For admin access | Long, private random secret used by the admin API |
 | `COINGECKO_API_KEY` | No | Optional CoinGecko demo key; public API access is attempted without it |
-| `TWELVE_DATA_API_KEY` | For Twelve Data features | Quotes, supported history charts and currency conversion |
+| `TWELVE_DATA_API_KEY` | Optional | Primary quotes and supported history charts; subject to plan limits |\n| `FMP_API_KEY` | No | Optional end-of-day fallback for AAPL, NVDA, MSFT and SPY; Basic tier has 250 calls/day and is not real-time |
 | `FINNHUB_API_KEY` | For news | Market headlines |
 | `DATABASE_URL` | No | PostgreSQL connection string |
 | `DATABASE_SSL` | No | Set to `true` when your database provider requires TLS |
@@ -48,7 +48,7 @@ Never commit your real `.env` file or expose provider keys in frontend JavaScrip
 ## Live-data providers
 
 - **CoinGecko:** cryptocurrency quotes for Bitcoin, Ethereum and Solana. A demo key is optional, but unauthenticated access can be rate-limited.
-- **Twelve Data:** quotes for selected stocks, indices, commodities and forex pairs; historical series for supported symbols; currency conversion.
+- **Twelve Data:** primary quotes for selected stocks, indices, commodities and forex pairs; historical series for supported symbols.\n- **Financial Modeling Prep (optional):** end-of-day backup prices for AAPL, NVDA, MSFT and SPY when `FMP_API_KEY` is configured. Its free Basic plan is limited to 250 requests per day and does not provide real-time quotes. FMP states that public display or redistribution may require a separate data display and licensing agreement; confirm permission before enabling it on a public website.\n- **Yahoo Finance:** unofficial backup quote and history source; it may be delayed, restricted or changed without notice.
 - **Finnhub:** latest headlines.
 
 A provider being configured does not guarantee every symbol or endpoint is included in its plan. An individual quote can be unavailable while other markets continue to load.
@@ -67,7 +67,7 @@ A provider being configured does not guarantee every symbol or endpoint is inclu
 | GET | `/api/admin/stats` | Admin statistics; requires `x-admin-key` |
 | POST | `/api/admin/cache/clear` | Clear quote cache; requires `x-admin-key` |
 
-Historical-data requests are restricted to symbols in the server-side asset catalogue. Unsupported symbols return HTTP 400.
+Historical-data requests are restricted to symbols in the server-side asset catalogue. Unsupported symbols return HTTP 400. Quote values may be delayed or end-of-day depending on the provider; the dashboard does not promise real-time pricing.
 
 ## Database
 
