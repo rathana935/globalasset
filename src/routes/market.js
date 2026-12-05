@@ -122,7 +122,7 @@ router.get("/convert", async (req, res) => {
 router.get("/news", async (req, res) => {
   try {
     res.json({
-      articles: await market.getNews()
+      articles: await market.getNews(req.query.category)
     });
   } catch (error) {
     res.status(503).json({
