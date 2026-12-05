@@ -61,3 +61,11 @@
 .sort-control select{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:9px;font:inherit}
 @media(max-width:760px){.market-status-grid{grid-template-columns:1fr}.intel-grid{grid-template-columns:1fr}.asset-tools{width:100%;justify-content:space-between}.movers-list{gap:12px}.asset-heatmap{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:420px){.movers-list{grid-template-columns:1fr}.asset-heatmap{grid-template-columns:repeat(2,minmax(0,1fr))}.sort-control{font-size:9px}.sort-control select{max-width:125px}}
+
+/* Unified dashboard refinements */
+.main-nav{gap:clamp(12px,2vw,28px)}
+.market-intel,#markets,#tools,#insights,#news{scroll-margin-top:96px}
+.mover-row[role="button"],.heat-tile[role="button"]{cursor:pointer}
+.mover-row[role="button"]:hover,.mover-row[role="button"]:focus-visible{background:rgba(201,164,92,.07);outline:1px solid rgba(201,164,92,.3);border-radius:6px}
+.heat-tile[role="button"]:hover,.heat-tile[role="button"]:focus-visible{outline:2px solid var(--gold2);outline-offset:1px;transform:translateY(-1px)}
+@media(max-width:700px){.main-nav{gap:4px}.main-nav a{font-size:12px}}
