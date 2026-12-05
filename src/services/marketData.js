@@ -257,9 +257,24 @@ async function getNews() {
     throw new Error("Finnhub API key is not configured");
   }
 
-  const data = await jsonFetch(
-    `https://finnhub.io/api/v1/news?category=general&token=${encodeURIComponent(process.env.FINNHUB_API_KEY)}`
-  );
+  let data;
+  try {
+    data = await jsonFetch(
+      `https://finnhub.io/api/v1/news?category=general&token=${encodeURIComponent(process.env.FINNHUB_API_KEY)}`
+    );
+  } catch (error) {
+    if (/HTTP 401|HTTP 403/.test(error.message)) {
+      throw new Error("Finnhub rejected the news API key. Check that FINNHUB_API_KEY is valid and active in Render environment variables, then redeploy.");
+    }
+    if (/HTTP 429/.test(error.message)) {
+      throw new Error("Finnhub news rate limit reached. Please try again later.");
+    }
+    throw error;
+  }
+
+  if (!Array.isArray(data)) {
+    throw new Error("Finnhub returned an unexpected news response.");
+  }
 
   return data.slice(0, 20).map(n => ({
     headline: n.headline,
