@@ -69,9 +69,9 @@
 
   function sortedAssets(list){
     const mode=$("#assetSort")?.value||"default", copy=[...list];
-    if(mode==="changeDesc")copy.sort((a,b)=>(Number(b.change24h)||-Infinity)-(Number(a.change24h)||-Infinity));
-    if(mode==="changeAsc")copy.sort((a,b)=>(Number(a.change24h)||Infinity)-(Number(b.change24h)||Infinity));
-    if(mode==="priceDesc")copy.sort((a,b)=>(Number(b.price)||-Infinity)-(Number(a.price)||-Infinity));
+    if(mode==="changeDesc")copy.sort((a,b)=>((Number.isFinite(Number(b.change24h))?Number(b.change24h):-Infinity))-((Number.isFinite(Number(a.change24h))?Number(a.change24h):-Infinity)));
+    if(mode==="changeAsc")copy.sort((a,b)=>((Number.isFinite(Number(a.change24h))?Number(a.change24h):Infinity))-(Number(b.change24h)||Infinity));
+    if(mode==="priceDesc")copy.sort((a,b)=>((Number.isFinite(Number(b.price))?Number(b.price):-Infinity))-(Number(a.price)||-Infinity));
     if(mode==="nameAsc")copy.sort((a,b)=>String(a.name).localeCompare(String(b.name)));
     return copy;
   }
