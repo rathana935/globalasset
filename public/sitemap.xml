@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://globalasset.onrender.com/</loc><changefreq>daily</changefreq><priority>1.0</priority></url>
+  <url><loc>https://globalasset.onrender.com/markets.html</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://globalasset.onrender.com/crypto.html</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://globalasset.onrender.com/stocks.html</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://globalasset.onrender.com/commodities.html</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://globalasset.onrender.com/forex.html</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://globalasset.onrender.com/tools.html</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://globalasset.onrender.com/insights.html</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+</urlset>
