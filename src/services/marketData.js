@@ -63,6 +63,7 @@ async function twelveDataFetch(url) {
       return await jsonFetch(url);
     } catch (error) {
       if (isRateLimit(error)) twelveDataCooldownUntil = Date.now() + 15 * 60 * 1000;
+      else if (/401|403|unauthorized|invalid api.?key/i.test(error.message)) twelveDataCooldownUntil = Date.now() + 30 * 60 * 1000;
       throw error;
     }
   };
