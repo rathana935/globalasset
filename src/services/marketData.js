@@ -226,7 +226,7 @@ async function getAssetList() {
   const crypto = Array.isArray(coins) ? coins : symbols.filter(s => s.kind === "Crypto").map(s => ({
     ...s, price: null, change24h: null, error: coins.error, source: "CoinGecko"
   }));
-  return [...crypto, ...results].map(({ provider, coinId, symbol, yahooSymbol, ...rest }) => rest);
+  return [...crypto, ...results].map(({ provider, coinId, symbol, yahooSymbol, fmpSymbol, ...rest }) => rest);
 }
 
 function yahooRange(interval, outputsize) {
@@ -277,6 +277,25 @@ async function getHistory(symbol, interval = "1day", outputsize = 30) {
   } else {
     primaryError = new Error("Twelve Data is not configured or is cooling down.");
   }
+  let fmpHistoryError = null;
+  if (interval === "1day" && asset.fmpSymbol && process.env.FMP_API_KEY) {
+    try {
+      const daysBack = Math.max(14, outputsize * 2);
+      const from = new Date(Date.now() - daysBack * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+      const to = new Date().toISOString().slice(0, 10);
+      const url = "https://financialmodelingprep.com/stable/historical-price-eod/light?symbol=" +
+        encodeURIComponent(asset.fmpSymbol) + "&from=" + from + "&to=" + to +
+        "&apikey=" + encodeURIComponent(process.env.FMP_API_KEY);
+      const data = await jsonFetch(url);
+      if (!Array.isArray(data)) throw new Error((data && (data["Error Message"] || data.message)) || "FMP history response was unexpected.");
+      const values = data.filter(row => row && row.date && Number.isFinite(Number(row.price)))
+        .sort((a, b) => String(a.date).localeCompare(String(b.date)))
+        .slice(-outputsize)
+        .map(row => ({ time: row.date, close: Number(row.price), open: null, high: null, low: null }));
+      if (!values.length) throw new Error("FMP returned no daily historical prices.");
+      return save(key, values);
+    } catch (error) { fmpHistoryError = error; }
+  }
   try {
     const values = await getYahooHistory(asset, interval, outputsize);
     if (!values.length) throw new Error("No historical values were returned.");
@@ -284,7 +303,8 @@ async function getHistory(symbol, interval = "1day", outputsize = 30) {
   } catch (backupError) {
     const previous = staleCached(key);
     if (previous) return previous;
-    throw new Error("Historical data unavailable. " + (primaryError ? primaryError.message + " · " : "") + backupError.message);
+    throw new Error("Historical data unavailable. " + (primaryError ? primaryError.message + " · " : "") +
+      (fmpHistoryError ? "FMP: " + fmpHistoryError.message + " · " : "") + backupError.message);
   }
 }
 
