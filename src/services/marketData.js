@@ -1,6 +1,11 @@
 
 const cache = new Map();
 const TTL = 60 * 1000;
+const STALE_TTL = 15 * 60 * 1000;
+const TWELVE_DATA_MIN_INTERVAL = 1200;
+let twelveDataQueue = Promise.resolve();
+let twelveDataNextRequestAt = 0;
+let twelveDataCooldownUntil = 0;
 
 const symbols = [
   { id:"bitcoin", name:"Bitcoin", ticker:"BTC", kind:"Crypto", icon:"₿", provider:"coingecko", coinId:"bitcoin" },
@@ -21,6 +26,11 @@ function cached(key) {
   const item = cache.get(key);
   if (item && Date.now() - item.at < TTL) return item.value;
   return null;
+}
+
+function staleCached(key) {
+  const item = cache.get(key);
+  return item && Date.now() - item.at < STALE_TTL ? item.value : null;
 }
 
 function save(key, value) {
@@ -45,6 +55,25 @@ async function jsonFetch(url, headers = {}) {
   }
 
   return data;
+}
+
+async function twelveDataFetch(url) {
+  const request = async () => {
+    const wait = Math.max(twelveDataNextRequestAt, twelveDataCooldownUntil) - Date.now();
+    if (wait > 0) await new Promise(resolve => setTimeout(resolve, wait));
+    twelveDataNextRequestAt = Date.now() + TWELVE_DATA_MIN_INTERVAL;
+    try {
+      return await jsonFetch(url);
+    } catch (error) {
+      if (/429|rate.?limit|too many requests|api credits/i.test(error.message)) {
+        twelveDataCooldownUntil = Date.now() + 30 * 1000;
+      }
+      throw error;
+    }
+  };
+  const pending = twelveDataQueue.then(request, request);
+  twelveDataQueue = pending.then(() => undefined, () => undefined);
+  return pending;
 }
 
 async function getCoinMarkets() {
@@ -90,23 +119,26 @@ async function getTwelveQuote(symbol) {
   const url =
     `https://api.twelvedata.com/quote?symbol=${encodeURIComponent(symbol)}&apikey=${encodeURIComponent(process.env.TWELVE_DATA_API_KEY)}`;
 
-  const d = await jsonFetch(url);
-  const price = Number(d.close || d.price);
-  const change = Number(d.percent_change);
-
-  if (!Number.isFinite(price)) {
-    throw new Error(d.message || `No quote available for ${symbol}`);
+  try {
+    const d = await twelveDataFetch(url);
+    const price = Number(d.close || d.price);
+    const change = Number(d.percent_change);
+    if (!Number.isFinite(price)) throw new Error(d.message || `No quote available for ${symbol}`);
+    return save(key, {
+      price,
+      change24h: Number.isFinite(change) ? change : null,
+      source: "Twelve Data",
+      updatedAt: new Date().toISOString(),
+      currency: d.currency || "USD"
+    });
+  } catch (error) {
+    const previous = staleCached(key);
+    if (previous && /429|rate.?limit|too many requests|api credits/i.test(error.message)) {
+      return { ...previous, isStale: true, warning: "Showing the last successful quote because the provider rate limit was reached." };
+    }
+    throw error;
   }
-
-  return save(key, {
-    price,
-    change24h: Number.isFinite(change) ? change : null,
-    source: "Twelve Data",
-    updatedAt: new Date().toISOString(),
-    currency: d.currency || "USD"
-  });
 }
-
 async function getAssetList() {
   const coinPromise = getCoinMarkets().catch(e => ({
     error: e.message
