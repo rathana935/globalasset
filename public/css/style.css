@@ -96,3 +96,19 @@
 .tool-divider{height:1px;background:var(--line);margin:24px 0 20px}
 .asset-tool-result{display:flex;flex-direction:column;gap:5px;padding:13px;margin-top:12px;border:1px solid var(--line);border-radius:8px;background:var(--bg2);font-size:11px;color:var(--muted)}
 .asset-tool-result strong{font:700 21px Manrope;color:var(--ink);font-variant-numeric:tabular-nums}
+
+/* On-chain holder analytics */
+.holder-title-row{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.holder-title-row h3{margin-bottom:10px}
+.holder-controls{max-width:260px;margin:12px 0}
+.holder-status.connected{color:var(--green)}
+.onchain-message{font-size:10px;color:var(--muted);line-height:1.5;min-height:16px;margin:10px 0}
+.holder-table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:7px}
+.holder-table{min-width:500px;font-size:10px}
+.holder-table th{padding:10px 8px;font-size:8px}
+.holder-table td{padding:10px 8px;font-variant-numeric:tabular-nums}
+.wallet-link{color:var(--gold2);font-weight:700;text-decoration:none}
+.wallet-link:hover{text-decoration:underline}
+.onchain-meta{font-size:9px;color:var(--muted);margin:9px 0 12px}
+#onchainRefresh:disabled{opacity:.5;cursor:wait}
+@media(max-width:620px){.holder-title-row{align-items:flex-start}.holder-controls{max-width:none}}
