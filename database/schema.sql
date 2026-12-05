@@ -15,3 +15,22 @@ CREATE TABLE IF NOT EXISTS admin_audit (
   details JSONB NOT NULL DEFAULT '{}'::jsonb,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+
+-- Editorial blog posts managed from the protected admin dashboard.
+CREATE TABLE IF NOT EXISTS blog_posts (
+  id BIGSERIAL PRIMARY KEY,
+  title VARCHAR(180) NOT NULL,
+  slug VARCHAR(200) NOT NULL UNIQUE,
+  excerpt VARCHAR(400) NOT NULL DEFAULT '',
+  content TEXT NOT NULL,
+  category VARCHAR(60) NOT NULL DEFAULT 'Market basics',
+  cover_image TEXT NOT NULL DEFAULT '',
+  seo_title VARCHAR(180) NOT NULL DEFAULT '',
+  seo_description VARCHAR(300) NOT NULL DEFAULT '',
+  status VARCHAR(20) NOT NULL DEFAULT 'draft' CHECK (status IN ('draft','published')),
+  published_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS blog_posts_public_idx ON blog_posts(status, published_at DESC);
