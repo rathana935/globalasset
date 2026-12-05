@@ -11,6 +11,9 @@ const adminRoutes = require("./src/routes/admin");
 const { initDb } = require("./src/services/db");
 
 const app = express();
+// Render runs this service behind one trusted reverse proxy. This lets
+// Express read the forwarded client IP for rate limiting.
+app.set("trust proxy", 1);
 const PORT = process.env.PORT || 3000;
 
 // Permit the public GitHub Pages frontend to call this API.
