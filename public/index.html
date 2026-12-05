@@ -73,6 +73,17 @@
         <div class="currency-box"><label for="result">YOU GET</label><div class="currency-control"><input id="result" value="—" readonly><select id="to" aria-label="To currency"><option>KHR</option><option>USD</option><option>EUR</option><option>GBP</option><option>JPY</option></select></div></div>
         <button class="convert-button" id="convert">Convert currency <span>→</span></button><p class="converter-message" id="convertMessage">Exchange rates connect when a verified provider is configured. No demo rate is calculated.</p>
         <div class="converter-note"><span>◎</span> Rates may vary by provider and update schedule.</div>
+        <div class="tool-divider"></div>
+        <div class="overline">STOCKS · CRYPTO · COMMODITIES</div><h3>Asset value calculator</h3>
+        <p class="surface-desc">Estimate the value of an asset using its latest available market quote.</p>
+        <label class="field-label" for="assetKindTool">Asset category</label>
+        <select class="explorer-input" id="assetKindTool"><option value="All">All supported assets</option><option value="Crypto">Cryptocurrency</option><option value="Stocks">Stocks &amp; ETFs</option><option value="Commodities">Commodities</option></select>
+        <label class="field-label" for="assetToolSelect">Choose asset</label>
+        <select class="explorer-input" id="assetToolSelect"><option value="">Waiting for market data…</option></select>
+        <div class="field-pair"><div><label class="field-label" for="assetToolQuantity">Quantity / units</label><input class="explorer-input" id="assetToolQuantity" type="number" min="0" step="any" placeholder="e.g. 2"></div><div><label class="field-label" for="assetToolCurrency">Display currency</label><select class="explorer-input" id="assetToolCurrency"><option>USD</option><option>KHR</option><option>EUR</option><option>GBP</option><option>JPY</option></select></div></div>
+        <button class="convert-button" id="assetToolCalculate">Calculate asset value <span>→</span></button>
+        <div class="asset-tool-result" id="assetToolResult" aria-live="polite">Select an asset and enter a quantity.</div>
+        <p class="converter-message" id="assetToolMessage">Calculations use available quotes and verified currency rates. No asset is bought or sold.</p>
       </article>
     </div>
     <div class="asset-heading"><div><div class="eyebrow">MARKET DIRECTORY</div><h2>Explore popular assets</h2><p>Search, filter and sort the market list.</p></div><div class="asset-tools"><label class="sort-control">Sort by <select id="assetSort"><option value="default">Default</option><option value="changeDesc">Top gainers</option><option value="changeAsc">Top losers</option><option value="priceDesc">Highest price</option><option value="nameAsc">Name A–Z</option></select></label><button class="refresh-button" id="refresh">↻ <span>Refresh data</span></button></div></div>
