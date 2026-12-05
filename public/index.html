@@ -36,7 +36,7 @@
     </div>
     <div class="hero-art" aria-hidden="true"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="globe"><span>G</span></div><div class="float-tag tag-one">GLOBAL<br><b>MARKETS</b></div><div class="float-tag tag-two">DATA<br><b>INSIGHTS</b></div><div class="hero-spark"></div></div>
   </section>
-  <div class="notice" id="dataNotice"><span class="notice-icon">i</span><span><b>Data transparency:</b> Prices are fetched from connected providers. If a provider is unavailable or not configured, the dashboard displays a dash instead of inventing a price.</span></div>
+  <div class="notice" id="dataNotice"><span class="notice-icon">i</span><span><b>Data transparency:</b> Prices come from connected market feeds. Backup quotes and reference exchange rates may be delayed; unavailable data is shown as a dash rather than an invented price.</span></div>
   <section class="metric-grid" id="highlights" aria-label="Market highlights">
     <article class="metric-card"><div class="metric-top"><span class="metric-icon gold">Au</span><span class="asset-type">COMMODITY</span></div><div class="metric-name">Gold <small>XAU/USD</small></div><div class="metric-value" id="goldPrice">—</div><div class="metric-change neutral" id="goldChange">Connect live data</div></article>
     <article class="metric-card"><div class="metric-top"><span class="metric-icon bitcoin">₿</span><span class="asset-type">CRYPTO</span></div><div class="metric-name">Bitcoin <small>BTC</small></div><div class="metric-value" id="btcPrice">—</div><div class="metric-change neutral" id="btcChange">Connect live data</div></article>
@@ -64,7 +64,7 @@
         <div class="chart-heading"><div><div class="overline">ASSET PERFORMANCE</div><h3 id="chartTitle">Gold · XAU/USD</h3><p id="chartSub">Spot gold · historical market data</p><div class="chart-current" id="chartPrice">—</div><div class="chart-status" id="chartStatus">Live price not connected</div></div><div class="chart-controls"><select id="chartAsset" aria-label="Choose chart asset"><option value="gold">Gold · XAU/USD</option><option value="apple">Apple · AAPL</option><option value="nvidia">NVIDIA · NVDA</option><option value="microsoft">Microsoft · MSFT</option><option value="sp500">S&amp;P 500 ETF proxy · SPY</option><option value="oil">Crude Oil · WTI</option><option value="eurusd">EUR/USD</option><option value="gbpusd">GBP/USD</option><option value="usdjpy">USD/JPY</option></select></div></div>
         <div class="range-tabs" id="rangeTabs"><button class="range active" data-range="1D">1D</button><button class="range" data-range="1W">1W</button><button class="range" data-range="1M">1M</button><button class="range" data-range="1Y">1Y</button><button class="range" data-range="ALL">ALL</button></div>
         <div class="chart-wrap"><canvas id="priceChart" aria-label="Historical asset price chart"></canvas><div class="chart-empty" id="chartEmpty">Historical chart will appear when data is connected.</div></div>
-        <div class="chart-legend"><span>Market open</span><span>Mid-session</span><span>Market close</span></div><p class="chart-footnote" id="chartMessage">Historical data depends on your provider plan.</p>
+        <div class="chart-legend"><span>Market open</span><span>Mid-session</span><span>Market close</span></div><p class="chart-footnote" id="chartMessage">Historical data may use a backup feed and can be delayed or unavailable.</p>
       </article>
       <article class="surface converter" id="tools">
         <div class="overline">CURRENCY TOOLS</div><h3>Currency converter</h3><p class="surface-desc">A quick conversion tool for global currencies.</p>
@@ -119,7 +119,7 @@
           <label class="field-label" for="onchainMint">Token mint / contract address</label>
           <input class="explorer-input" id="onchainMint" type="text" autocomplete="off" spellcheck="false" placeholder="Paste a token mint or contract address">
           <p class="field-help">Enter a token address from the selected network. Coverage and data availability vary by token and chain.</p>
-          <p class="onchain-message" id="onchainMessage" aria-live="polite">Add your DexData API key to enable holder analytics.</p>
+          <p class="onchain-message" id="onchainMessage" aria-live="polite">Checking DexData API-key configuration…</p>
           <div class="holder-stats-grid" id="onchainStats">
             <div class="holder-stat"><span>Current holders</span><b id="holderCount">—</b></div>
             <div class="holder-stat"><span>24-hour change</span><b id="holder24h">—</b></div>
