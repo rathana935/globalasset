@@ -138,10 +138,10 @@ router.get("/providers", (req, res) => {
   res.json(market.providers());
 });
 
-// On-chain token-holder analytics (Ethereum ERC-20)
+// Multi-chain token-holder counts and trends from DexData
 router.get("/onchain/status", (req, res) => res.json(onchain.status()));
 router.get("/onchain/holders", async (req, res) => {
-  try { res.json(await onchain.getHolders(req.query.token || "usdt")); }
+  try { res.json(await onchain.getHolders(req.query.chain, req.query.mint)); }
   catch (error) { res.status(error.statusCode || 503).json({ error: error.message }); }
 });
 
