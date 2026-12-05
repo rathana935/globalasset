@@ -59,7 +59,10 @@ async function jsonFetch(url, headers = {}) {
 
 async function twelveDataFetch(url) {
   const request = async () => {
-    const wait = Math.max(twelveDataNextRequestAt, twelveDataCooldownUntil) - Date.now();
+    if (Date.now() < twelveDataCooldownUntil) {
+      throw new Error("Provider rate limit cooldown active (HTTP 429)");
+    }
+    const wait = twelveDataNextRequestAt - Date.now();
     if (wait > 0) await new Promise(resolve => setTimeout(resolve, wait));
     twelveDataNextRequestAt = Date.now() + TWELVE_DATA_MIN_INTERVAL;
     try {
