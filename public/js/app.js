@@ -120,6 +120,43 @@
     }catch(e){out.textContent="Asset value: "+money(nativeValue,sourceCurrency);msg.textContent="Could not convert to "+currency+": "+e.message+" The value above is in "+sourceCurrency+".";}
   }
 
+  function renderOnchainStatus(text,configured){
+    const el=$("#onchainStatus");if(!el)return;
+    el.innerHTML='<span class="holder-status-dot"></span><b>'+safe(text)+'</b>';
+    el.classList.toggle("connected",Boolean(configured));
+  }
+  async function loadOnchainHolders(){
+    const token=$("#onchainToken")?.value||"usdt",rows=$("#onchainRows"),message=$("#onchainMessage"),button=$("#onchainRefresh");
+    if(!rows||!message)return;if(button)button.disabled=true;
+    rows.innerHTML='<tr><td colspan="4" class="empty">Loading holder rankings…</td></tr>';
+    message.textContent="Requesting indexed Ethereum balances from Bitquery…";
+    try{
+      const d=await api("/api/market/onchain/holders?token="+encodeURIComponent(token));
+      renderOnchainStatus("Provider connected · "+d.network,true);
+      const holders=d.holders||[];
+      rows.innerHTML=holders.length?holders.map(h=>{
+        const balance=h.balance==null?"—":Number(h.balance).toLocaleString("en-US",{maximumFractionDigits:6});
+        const usd=h.usdValue==null?"—":money(h.usdValue,"USD");
+        const address=String(h.address||""),short=address.length>18?address.slice(0,8)+"…"+address.slice(-6):address;
+        const url="https://etherscan.io/address/"+encodeURIComponent(address);
+        return '<tr><td>'+safe(h.rank)+'</td><td><a class="wallet-link" href="'+safe(url)+'" target="_blank" rel="noopener noreferrer" title="'+safe(address)+'">'+safe(short)+' ↗</a></td><td class="right">'+safe(balance)+' '+safe(d.token.symbol)+'</td><td class="right">'+safe(usd)+'</td></tr>';
+      }).join(""):'<tr><td colspan="4" class="empty">No holder rows were returned for this token.</td></tr>';
+      message.textContent=holders.length?"Top "+holders.length+" indexed holders for "+d.token.name+".":"No indexed holders were returned.";
+      $("#onchainUpdated").textContent="Source: "+d.source+" · "+d.network+" · Updated "+new Date(d.updatedAt).toLocaleString()+(d.priceSource?" · USD estimate: "+d.priceSource:" · USD price unavailable");
+    }catch(e){
+      rows.innerHTML='<tr><td colspan="4" class="empty">'+safe(e.message)+'</td></tr>';
+      renderOnchainStatus(e.message.includes("BITQUERY_ACCESS_TOKEN")?"Provider setup required":"Provider request unavailable",false);
+      message.textContent="Live holder rankings are not available right now. Check the provider configuration and try again.";
+      $("#onchainUpdated").textContent="Source: Bitquery · Ethereum";
+    }finally{if(button)button.disabled=false;}
+  }
+  async function checkOnchainStatus(){
+    try{
+      const d=await api("/api/market/onchain/status");
+      renderOnchainStatus(d.configured?"Provider configured · "+d.network:"Provider setup required",d.configured);
+      if(!d.configured)$("#onchainMessage").textContent=d.message;
+    }catch(e){renderOnchainStatus("Backend unavailable",false);$("#onchainMessage").textContent=e.message;}
+  }
   function updateMetric(id,a){const p=$(id+"Price"),c=$(id+"Change");p.textContent=a?.price!=null?money(a.price,a.currency||"USD"):"—";c.textContent=a?.price!=null?pct(a.change24h):"Connect live data";c.className="metric-change "+(a?.change24h<0?"down":a?.change24h==null?"neutral":"up");}
 
   function sortedAssets(list){
@@ -156,8 +193,9 @@
   }
   document.addEventListener("click",event=>{const target=event.target.closest("[data-asset-id]");if(target)openAssetChart(target.dataset.assetId);});
   document.addEventListener("keydown",event=>{if((event.key==="Enter"||event.key===" ")&&event.target.matches("[data-asset-id][role=button]")){event.preventDefault();openAssetChart(event.target.dataset.assetId);}});
+  $("#onchainToken").addEventListener("change",loadOnchainHolders);$("#onchainRefresh").addEventListener("click",loadOnchainHolders);
   $("#assetKindTool").addEventListener("change",populateAssetTool);$("#assetToolCalculate").addEventListener("click",calculateAssetValue);
   $("#explorerSearch").addEventListener("input",()=>{$("#assetSearch").value=$("#explorerSearch").value;renderRows();});$("#plAsset").addEventListener("change",calculateProfitLoss);$("#plEntry").addEventListener("input",calculateProfitLoss);$("#plQuantity").addEventListener("input",calculateProfitLoss);
   $("#assetSort").addEventListener("change",renderRows);$("#assetSearch").addEventListener("input",renderRows);$("#searchForm").addEventListener("submit",e=>{e.preventDefault();$("#markets").scrollIntoView({behavior:"smooth"});renderRows();});$("#refresh").addEventListener("click",loadMarkets);$("#swap").addEventListener("click",()=>{const a=$("#from"),b=$("#to"),v=a.value;a.value=b.value;b.value=v;});$("#convert").addEventListener("click",convert);$("#chartAsset").addEventListener("change",()=>loadChart($("#chartAsset").value));
-  loadMarkets();loadNews();setInterval(loadMarkets,60000);
+  loadMarkets();loadNews();checkOnchainStatus();loadOnchainHolders();setInterval(loadMarkets,60000);
 })();
