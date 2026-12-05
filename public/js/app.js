@@ -188,19 +188,17 @@
   $("#convert").addEventListener("click",convert);$("#chartAsset").addEventListener("change",()=>loadChart($("#chartAsset").value));
 
   // Load recent posts from the connected Blogger site via its public JSONP feed.
-  function loadBloggerPosts(){
-    const target=$("#bloggerFeed");
+  function loadBloggerFeed(targetId,blogHome,callbackName){
+    const target=$("#"+targetId);
     if(!target)return;
-    const blogHome="https://dailytechnologyhotnews.blogspot.com/";
-    const callbackName="globalAssetBloggerFeedCallback";
     window[callbackName]=function(payload){
       const entries=payload&&payload.feed&&payload.feed.entry?payload.feed.entry:[];
-      if(!entries.length){target.innerHTML='<div class="surface blogger-empty">No published articles were returned by Blogger yet. Visit the blog to browse all posts.</div>';return;}
+      if(!entries.length){target.innerHTML='<div class="surface blogger-empty">No published articles were returned yet. Visit the original blog to browse all posts.</div>';return;}
       const cards=entries.slice(0,6).map(entry=>{
         const title=entry.title&&entry.title.$t?entry.title.$t:"Untitled article";
         const linkEntry=(entry.link||[]).find(item=>item.rel==="alternate"&&item.type==="text/html");
         let url=linkEntry&&linkEntry.href?linkEntry.href:blogHome;
-        try{const parsedUrl=new URL(url);if(parsedUrl.protocol!=="https:"||parsedUrl.hostname!=="dailytechnologyhotnews.blogspot.com")url=blogHome;}catch(_){url=blogHome;}
+        try{const parsedUrl=new URL(url);if(parsedUrl.protocol!=="https:"||parsedUrl.hostname!==new URL(blogHome).hostname)url=blogHome;}catch(_){url=blogHome;}
         let summary=entry.summary&&entry.summary.$t?entry.summary.$t:(entry.content&&entry.content.$t?entry.content.$t:"");
         summary=summary.replace(/<script[\s\S]*?<\/script>/gi," ").replace(/<style[\s\S]*?<\/style>/gi," ").replace(/<[^>]*>/g," ").replace(/&nbsp;/g," ").replace(/&amp;/g,"&").replace(/&#39;/g,"'").replace(/&quot;/g,'"').replace(/\s+/g," ").trim();
         const date=entry.published&&entry.published.$t?new Date(entry.published.$t):null;
@@ -213,9 +211,13 @@
     };
     const script=document.createElement("script");
     script.src=blogHome+"feeds/posts/default?alt=json-in-script&max-results=6&orderby=published&callback="+callbackName;
-    script.onerror=()=>{target.innerHTML='<div class="surface blogger-empty">The Blogger feed could not be loaded right now. You can still visit the original blog.</div>';};
+    script.onerror=()=>{target.innerHTML='<div class="surface blogger-empty">The Blogger feed could not be loaded right now. Please try again later or visit the original blog.</div>';};
     document.head.appendChild(script);
   }
 
-  loadMarkets();loadNews();loadBloggerPosts();setInterval(()=>loadMarkets(false),300000);
+
+  loadMarkets();loadNews();
+  loadBloggerFeed("marketBloggerFeed","https://cryptoforexgoldnews.blogspot.com/","globalAssetMarketBlogCallback");
+  loadBloggerFeed("bloggerFeed","https://dailytechnologyhotnews.blogspot.com/","globalAssetTechBlogCallback");
+  setInterval(()=>loadMarkets(false),300000);
 })();
