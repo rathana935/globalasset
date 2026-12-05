@@ -6,17 +6,13 @@ const STALE_TTL = 30 * 60 * 1000;
 const COIN_TTL = 60 * 1000;
 const FX_TTL = 12 * 60 * 60 * 1000;
 const FMP_TTL = 6 * 60 * 60 * 1000;
-const TWELVE_DATA_MIN_INTERVAL = 1200;
-let twelveDataQueue = Promise.resolve();
-let twelveDataNextRequestAt = 0;
-let twelveDataCooldownUntil = 0;
 let fxCache = null;
 
 const symbols = [
   { id:"bitcoin", name:"Bitcoin", ticker:"BTC", kind:"Crypto", icon:"₿", provider:"coingecko", coinId:"bitcoin" },
   { id:"ethereum", name:"Ethereum", ticker:"ETH", kind:"Crypto", icon:"Ξ", provider:"coingecko", coinId:"ethereum" },
   { id:"solana", name:"Solana", ticker:"SOL", kind:"Crypto", icon:"◎", provider:"coingecko", coinId:"solana" },
-  { id:"apple", name:"Apple", ticker:"AAPL", kind:"Stocks", icon:"A", provider:"twelvedata", symbol:"AAPL", yahooSymbol:"AAPL", fmpSymbol:"AAPL" },
+  { id:"apple", name:"Apple", ticker:"AAPL", kind:"Stocks", icon:"A", provider:"market", symbol:"AAPL", yahooSymbol:"AAPL", fmpSymbol:"AAPL" },
   { id:"nvidia", name:"NVIDIA", ticker:"NVDA", kind:"Stocks", icon:"N", provider:"twelvedata", symbol:"NVDA", yahooSymbol:"NVDA", fmpSymbol:"NVDA" },
   { id:"microsoft", name:"Microsoft", ticker:"MSFT", kind:"Stocks", icon:"M", provider:"twelvedata", symbol:"MSFT", yahooSymbol:"MSFT", fmpSymbol:"MSFT" },
   { id:"sp500", name:"S&P 500", ticker:"SPY", kind:"Stocks", icon:"S", provider:"twelvedata", symbol:"SPY", yahooSymbol:"SPY", fmpSymbol:"SPY", instrumentType:"ETF proxy" },
@@ -49,30 +45,6 @@ async function jsonFetch(url, headers = {}) {
   if (data.status === "error" || data.code === -1) throw new Error(data.message || "Provider request failed");
   return data;
 }
-function isRateLimit(error) {
-  return /429|rate.?limit|too many requests|api credits|credits.*exceeded|quota/i.test(String(error && error.message));
-}
-async function twelveDataFetch(url) {
-  const request = async () => {
-    if (Date.now() < twelveDataCooldownUntil) {
-      throw new Error("Twelve Data rate-limit cooldown is active; using the backup market feed.");
-    }
-    const wait = twelveDataNextRequestAt - Date.now();
-    if (wait > 0) await new Promise(resolve => setTimeout(resolve, wait));
-    twelveDataNextRequestAt = Date.now() + TWELVE_DATA_MIN_INTERVAL;
-    try {
-      return await jsonFetch(url);
-    } catch (error) {
-      if (isRateLimit(error)) twelveDataCooldownUntil = Date.now() + 15 * 60 * 1000;
-      else if (/401|403|unauthorized|invalid api.?key/i.test(error.message)) twelveDataCooldownUntil = Date.now() + 30 * 60 * 1000;
-      throw error;
-    }
-  };
-  const pending = twelveDataQueue.then(request, request);
-  twelveDataQueue = pending.then(() => undefined, () => undefined);
-  return pending;
-}
-
 async function getCoinMarkets() {
   const key = "coins";
   const old = cached(key, COIN_TTL);
@@ -120,26 +92,6 @@ async function getYahooQuote(asset) {
   });
 }
 
-async function getTwelveQuote(asset) {
-  const key = "td:" + asset.symbol;
-  const old = cached(key);
-  if (old) return old;
-  if (!process.env.TWELVE_DATA_API_KEY) throw new Error("Twelve Data API key is not configured.");
-  const url = "https://api.twelvedata.com/quote?symbol=" +
-    encodeURIComponent(asset.symbol) + "&apikey=" + encodeURIComponent(process.env.TWELVE_DATA_API_KEY);
-  const d = await twelveDataFetch(url);
-  const price = Number(d.close || d.price);
-  const change = Number(d.percent_change);
-  if (!Number.isFinite(price)) throw new Error(d.message || ("No quote available for " + asset.symbol));
-  return save(key, {
-    price,
-    change24h: Number.isFinite(change) ? change : null,
-    source: "Twelve Data",
-    updatedAt: d.datetime || new Date().toISOString(),
-    currency: d.currency || "USD"
-  });
-}
-
 async function getFmpQuote(asset) {
   if (!process.env.FMP_API_KEY || !asset.fmpSymbol) {
     throw new Error("FMP EOD feed is not configured for this asset.");
@@ -178,17 +130,10 @@ async function getFmpQuote(asset) {
 }
 
 async function getAssetQuote(asset) {
-  if (asset.provider === "coingecko") return null;
-  let primaryError = null;
-  try {
-    return await getTwelveQuote(asset);
-  } catch (error) {
-    primaryError = error;
-  }
   let fmpError = null;
   try {
     const eod = await getFmpQuote(asset);
-    return primaryError ? { ...eod, warning: "Twelve Data unavailable. " + eod.warning } : eod;
+    return eod;
   } catch (error) {
     fmpError = error;
   }
@@ -196,26 +141,23 @@ async function getAssetQuote(asset) {
     const backup = await getYahooQuote(asset);
     return {
       ...backup,
-      warning: (primaryError ? "Twelve Data unavailable. " : "") +
-        (fmpError && process.env.FMP_API_KEY && asset.fmpSymbol ? "FMP EOD unavailable. " : "") +
+      warning: (fmpError && process.env.FMP_API_KEY && asset.fmpSymbol ? "FMP EOD unavailable. " : "") +
         (backup.warning || "")
     };
   } catch (backupError) {
-    const previous = staleCached("td:" + asset.symbol) ||
-      staleCached("fmp:eod:" + asset.fmpSymbol) ||
+    const previous = staleCached("fmp:eod:" + asset.fmpSymbol) ||
       staleCached("yahoo:" + asset.yahooSymbol);
     if (previous) {
-      return { ...previous, isStale: true, warning: "Showing a previously cached quote because the current provider requests failed." };
+      return { ...previous, isStale: true, warning: "Showing a previously cached quote because current provider requests failed." };
     }
-    throw new Error("Twelve Data: " + primaryError.message +
-      (fmpError ? " · FMP: " + fmpError.message : "") +
-      " · Yahoo backup: " + backupError.message);
+    throw new Error((fmpError ? "FMP: " + fmpError.message + " · " : "") +
+      "Yahoo backup: " + backupError.message);
   }
 }
 
 async function getAssetList() {
   const coinPromise = getCoinMarkets().catch(error => ({ error: error.message }));
-  const results = await Promise.all(symbols.filter(s => s.provider === "twelvedata").map(async asset => {
+  const results = await Promise.all(symbols.filter(s => s.provider === "market").map(async asset => {
     try {
       return { ...asset, ...await getAssetQuote(asset) };
     } catch (error) {
@@ -261,22 +203,6 @@ async function getHistory(symbol, interval = "1day", outputsize = 30) {
   const key = "history:" + asset.id + ":" + interval + ":" + outputsize;
   const old = cached(key);
   if (old) return old;
-  let primaryError = null;
-  if (process.env.TWELVE_DATA_API_KEY && Date.now() >= twelveDataCooldownUntil) {
-    try {
-      const url = "https://api.twelvedata.com/time_series?symbol=" + encodeURIComponent(asset.symbol) +
-        "&interval=" + encodeURIComponent(interval) + "&outputsize=" + outputsize +
-        "&apikey=" + encodeURIComponent(process.env.TWELVE_DATA_API_KEY);
-      const d = await twelveDataFetch(url);
-      if (!Array.isArray(d.values)) throw new Error(d.message || "Twelve Data returned no historical values.");
-      const values = d.values.slice().reverse().map(v => ({
-        time: v.datetime, close: Number(v.close), open: Number(v.open), high: Number(v.high), low: Number(v.low)
-      })).filter(v => Number.isFinite(v.close));
-      return save(key, values);
-    } catch (error) { primaryError = error; }
-  } else {
-    primaryError = new Error("Twelve Data is not configured or is cooling down.");
-  }
   let fmpHistoryError = null;
   if (interval === "1day" && asset.fmpSymbol && process.env.FMP_API_KEY) {
     try {
@@ -303,7 +229,7 @@ async function getHistory(symbol, interval = "1day", outputsize = 30) {
   } catch (backupError) {
     const previous = staleCached(key);
     if (previous) return previous;
-    throw new Error("Historical data unavailable. " + (primaryError ? primaryError.message + " · " : "") +
+    throw new Error("Historical data unavailable. " +
       (fmpHistoryError ? "FMP: " + fmpHistoryError.message + " · " : "") + backupError.message);
   }
 }
@@ -354,12 +280,6 @@ async function getNews() {
 function providers() {
   return {
     coingecko: { available: true, apiKeyConfigured: Boolean(process.env.COINGECKO_API_KEY), access: process.env.COINGECKO_API_KEY ? "demo-key" : "public" },
-    twelveData: {
-      available: Boolean(process.env.TWELVE_DATA_API_KEY),
-      apiKeyConfigured: Boolean(process.env.TWELVE_DATA_API_KEY),
-      coolingDown: Date.now() < twelveDataCooldownUntil,
-      cooldownUntil: twelveDataCooldownUntil ? new Date(twelveDataCooldownUntil).toISOString() : null
-    },
     fmp: { available: Boolean(process.env.FMP_API_KEY), apiKeyConfigured: Boolean(process.env.FMP_API_KEY), access: "Basic plan supports end-of-day data; not real-time; 250 calls/day" },
     yahooFinance: { available: true, access: "unofficial public chart endpoint; may be delayed or restricted" },
     exchangeRates: { available: true, access: "free daily reference rates; not a live trading feed" },
