@@ -1,7 +1,6 @@
 
 const router = require("express").Router();
 const market = require("../services/marketData");
-const onchain = require("../services/onchainData");
 
 // Get all market assets
 router.get("/assets", async (req, res) => {
@@ -136,13 +135,6 @@ router.get("/news", async (req, res) => {
 // Data provider status
 router.get("/providers", (req, res) => {
   res.json(market.providers());
-});
-
-// Multi-chain token-holder counts and trends from DexData
-router.get("/onchain/status", (req, res) => res.json(onchain.status()));
-router.get("/onchain/holders", async (req, res) => {
-  try { res.json(await onchain.getHolders(req.query.chain, req.query.mint)); }
-  catch (error) { res.status(error.statusCode || 503).json({ error: error.message }); }
 });
 
 module.exports = router;
