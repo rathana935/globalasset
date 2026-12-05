@@ -18,3 +18,15 @@
 @keyframes tickerPulse{0%,100%{opacity:1}50%{opacity:.35}}
 @media(prefers-reduced-motion:reduce){.ticker-track,.ticker-live-dot{animation:none}.ticker-window{overflow-x:auto}.ticker-track{transform:none}}
 @media(max-width:700px){.market-ticker{height:43px}.ticker-label{padding:0 12px;font-size:8px}.ticker-item{height:43px;padding:0 14px;gap:7px}}
+
+/* Asset brand marks used in the market directory and moving ticker */
+.asset-logo{width:30px;height:30px;flex:0 0 30px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;gap:1px;overflow:hidden;background:#ffffff0c;color:var(--gold2);font-size:10px;font-weight:800;letter-spacing:-.4px}
+.asset-logo img{display:block;width:19px;height:19px;object-fit:contain}
+.asset-logo.gold-logo{background:#c9a45c20;color:#d9b66f;font-size:13px}
+.asset-logo.spy-logo{background:#163d70;color:#fff;font-size:9px;letter-spacing:0}
+.forex-logo{gap:0;background:transparent;overflow:visible}
+.forex-logo img{width:17px;height:17px;object-fit:cover;border:1px solid #ffffff25;border-radius:50%;margin-left:-3px}
+.forex-logo img:first-child{margin-left:0}
+.ticker-item .asset-logo{width:23px;height:23px;flex-basis:23px;border-radius:50%}
+.ticker-item .asset-logo img{width:15px;height:15px}
+.ticker-item .forex-logo img{width:13px;height:13px}
