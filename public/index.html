@@ -108,28 +108,6 @@
           </div>
           <p class="field-help" id="plNote">Uses the latest available quote. Excludes fees, taxes, spreads and currency effects. No trades are executed.</p>
         </article>
-        <article class="surface explorer-card holder-card">
-          <div class="overline">MULTI-CHAIN ON-CHAIN ANALYTICS</div>
-          <div class="holder-title-row"><h3>Token holder analytics</h3><button class="refresh-button" id="onchainRefresh" type="button">Refresh ↻</button></div>
-          <div class="holder-status" id="onchainStatus"><span class="holder-status-dot"></span><b>Checking DexData connection…</b></div>
-          <label class="field-label" for="onchainChain">Blockchain</label>
-          <select class="explorer-input" id="onchainChain">
-            <option value="SOL">Solana</option><option value="BNB">BNB Chain</option><option value="ETH">Ethereum</option><option value="BASE">Base</option><option value="STABLE">Stable</option><option value="RHC">Robinhood Chain</option>
-          </select>
-          <label class="field-label" for="onchainMint">Token mint / contract address</label>
-          <input class="explorer-input" id="onchainMint" type="text" autocomplete="off" spellcheck="false" placeholder="Paste a token mint or contract address">
-          <p class="field-help">Enter a token address from the selected network. Coverage and data availability vary by token and chain.</p>
-          <p class="onchain-message" id="onchainMessage" aria-live="polite">Checking DexData API-key configuration…</p>
-          <div class="holder-stats-grid" id="onchainStats">
-            <div class="holder-stat"><span>Current holders</span><b id="holderCount">—</b></div>
-            <div class="holder-stat"><span>24-hour change</span><b id="holder24h">—</b></div>
-            <div class="holder-stat"><span>7-day change</span><b id="holder7d">—</b></div>
-            <div class="holder-stat"><span>30-day change</span><b id="holder30d">—</b></div>
-          </div>
-          <div class="holder-origin" id="holderOrigin">Holder acquisition breakdown will appear after a successful lookup.</div>
-          <div class="onchain-meta" id="onchainUpdated">Source: DexData · Multi-chain</div>
-          <small>These figures are indexed holder counts and trends, not top-wallet rankings. They may not represent unique beneficial owners. DexData supports only the networks listed here for this endpoint.</small>
-        </article>
       </div>
     </section>
     <div class="surface asset-table-wrap"><div class="table-scroll"><table><thead><tr><th>ASSET</th><th>TYPE</th><th class="right">PRICE</th><th class="right">24H CHANGE</th><th class="source-col">SOURCE</th></tr></thead><tbody id="assetRows"><tr><td colspan="5" class="empty">Connecting to market providers…</td></tr></tbody></table></div></div>
