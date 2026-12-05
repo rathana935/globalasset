@@ -203,7 +203,7 @@
         summary=summary.replace(/<script[\s\S]*?<\/script>/gi," ").replace(/<style[\s\S]*?<\/style>/gi," ").replace(/<[^>]*>/g," ").replace(/&nbsp;/g," ").replace(/&amp;/g,"&").replace(/&#39;/g,"'").replace(/&quot;/g,'"').replace(/\s+/g," ").trim();
         const date=entry.published&&entry.published.$t?new Date(entry.published.$t):null;
         const dateText=date&&!Number.isNaN(date.getTime())?date.toLocaleDateString(undefined,{year:"numeric",month:"short",day:"numeric"}):"Blogger article";
-        const thumb=entry.media$thumbnail&&entry.media$thumbnail.url?entry.media$thumbnail.url.replace(/\/(?:s\d+|w\d+)(?:-[^/]+)?(?=\/)/,"/s1600/"):"";
+        const thumb=entry.media$thumbnail&&entry.media$thumbnail.url?entry.media$thumbnail.url.replace(/\/s\d+(?:-[^/]*)?\//,"/s1600/"):"";
         const image=thumb?'<img class="blogger-post-thumb" src="'+safe(thumb)+'" alt="" loading="lazy">':'<div class="blogger-post-thumb sprite-blog" aria-hidden="true"></div>';
         return '<article class="blogger-post-card">'+image+'<div class="blogger-post-body"><div class="blogger-post-date">'+safe(dateText)+'</div><a class="blogger-post-title" href="'+safe(url)+'" target="_blank" rel="noopener noreferrer">'+safe(title)+'</a><p class="blogger-post-summary">'+safe(summary.slice(0,165))+(summary.length>165?"…":"")+'</p><a class="blogger-post-link" href="'+safe(url)+'" target="_blank" rel="noopener noreferrer">Continue reading on Blogger →</a></div></article>';
       }).join("");
