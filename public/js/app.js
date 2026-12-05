@@ -75,8 +75,8 @@
       else if(assets.length)select.value=assets[0].id;
     }
     const valid=assets.filter(a=>numeric(a.price)!==null&&numeric(a.change24h)!==null);
-    const gainers=[...valid].sort((a,b)=>numeric(b.change24h)-numeric(a.change24h)).slice(0,3);
-    const losers=[...valid].sort((a,b)=>numeric(a.change24h)-numeric(b.change24h)).slice(0,3);
+    const gainers=valid.filter(a=>numeric(a.change24h)>0).sort((a,b)=>numeric(b.change24h)-numeric(a.change24h)).slice(0,3);
+    const losers=valid.filter(a=>numeric(a.change24h)<0).sort((a,b)=>numeric(a.change24h)-numeric(b.change24h)).slice(0,3);
     const target=$("#explorerMovers");
     if(target)target.innerHTML=valid.length?'<div class="mini-mover-columns"><div><b class="positive-label">Top gainers</b>'+gainers.map(a=>'<div class="mini-mover"><span>'+safe(a.ticker)+'</span><b class="up">'+safe(pct(a.change24h))+'</b></div>').join("")+'</div><div><b class="negative-label">Top losers</b>'+losers.map(a=>'<div class="mini-mover"><span>'+safe(a.ticker)+'</span><b class="down">'+safe(pct(a.change24h))+'</b></div>').join("")+'</div></div>':'<span class="empty">No comparable quotes available.</span>';
     calculateProfitLoss();
@@ -131,7 +131,7 @@
   }
   document.addEventListener("click",event=>{const target=event.target.closest("[data-asset-id]");if(target)openAssetChart(target.dataset.assetId);});
   document.addEventListener("keydown",event=>{if((event.key==="Enter"||event.key===" ")&&event.target.matches("[data-asset-id][role=button]")){event.preventDefault();openAssetChart(event.target.dataset.assetId);}});
-  $("#explorerSearch").addEventListener("input",()=>{$("#assetSearch").value=$("#explorerSearch").value;renderRows();$("#markets").scrollIntoView({behavior:"smooth",block:"start"});});$("#plAsset").addEventListener("change",calculateProfitLoss);$("#plEntry").addEventListener("input",calculateProfitLoss);$("#plQuantity").addEventListener("input",calculateProfitLoss);
+  $("#explorerSearch").addEventListener("input",()=>{$("#assetSearch").value=$("#explorerSearch").value;renderRows();});$("#plAsset").addEventListener("change",calculateProfitLoss);$("#plEntry").addEventListener("input",calculateProfitLoss);$("#plQuantity").addEventListener("input",calculateProfitLoss);
   $("#assetSort").addEventListener("change",renderRows);$("#assetSearch").addEventListener("input",renderRows);$("#searchForm").addEventListener("submit",e=>{e.preventDefault();$("#markets").scrollIntoView({behavior:"smooth"});renderRows();});$("#refresh").addEventListener("click",loadMarkets);$("#swap").addEventListener("click",()=>{const a=$("#from"),b=$("#to"),v=a.value;a.value=b.value;b.value=v;});$("#convert").addEventListener("click",convert);$("#chartAsset").addEventListener("change",()=>loadChart($("#chartAsset").value));
   loadMarkets();loadNews();setInterval(loadMarkets,60000);
 })();
