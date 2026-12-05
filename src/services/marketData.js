@@ -13,14 +13,14 @@ const symbols = [
   { id:"ethereum", name:"Ethereum", ticker:"ETH", kind:"Crypto", icon:"Ξ", provider:"coingecko", coinId:"ethereum" },
   { id:"solana", name:"Solana", ticker:"SOL", kind:"Crypto", icon:"◎", provider:"coingecko", coinId:"solana" },
   { id:"apple", name:"Apple", ticker:"AAPL", kind:"Stocks", icon:"A", provider:"market", symbol:"AAPL", yahooSymbol:"AAPL", fmpSymbol:"AAPL" },
-  { id:"nvidia", name:"NVIDIA", ticker:"NVDA", kind:"Stocks", icon:"N", provider:"twelvedata", symbol:"NVDA", yahooSymbol:"NVDA", fmpSymbol:"NVDA" },
-  { id:"microsoft", name:"Microsoft", ticker:"MSFT", kind:"Stocks", icon:"M", provider:"twelvedata", symbol:"MSFT", yahooSymbol:"MSFT", fmpSymbol:"MSFT" },
-  { id:"sp500", name:"S&P 500", ticker:"SPY", kind:"Stocks", icon:"S", provider:"twelvedata", symbol:"SPY", yahooSymbol:"SPY", fmpSymbol:"SPY", instrumentType:"ETF proxy" },
-  { id:"gold", name:"Gold", ticker:"XAU/USD", kind:"Commodities", icon:"Au", provider:"twelvedata", symbol:"XAU/USD", yahooSymbol:"XAUUSD=X", instrumentType:"Spot proxy" },
-  { id:"oil", name:"Crude Oil", ticker:"WTI", kind:"Commodities", icon:"O", provider:"twelvedata", symbol:"WTI", yahooSymbol:"CL=F", instrumentType:"Futures proxy" },
-  { id:"eurusd", name:"Euro / US Dollar", ticker:"EUR/USD", kind:"Forex", icon:"€", provider:"twelvedata", symbol:"EUR/USD", yahooSymbol:"EURUSD=X" },
-  { id:"gbpusd", name:"British Pound / US Dollar", ticker:"GBP/USD", kind:"Forex", icon:"£", provider:"twelvedata", symbol:"GBP/USD", yahooSymbol:"GBPUSD=X" },
-  { id:"usdjpy", name:"US Dollar / Japanese Yen", ticker:"USD/JPY", kind:"Forex", icon:"¥", provider:"twelvedata", symbol:"USD/JPY", yahooSymbol:"JPY=X" }
+  { id:"nvidia", name:"NVIDIA", ticker:"NVDA", kind:"Stocks", icon:"N", provider:"market", symbol:"NVDA", yahooSymbol:"NVDA", fmpSymbol:"NVDA" },
+  { id:"microsoft", name:"Microsoft", ticker:"MSFT", kind:"Stocks", icon:"M", provider:"market", symbol:"MSFT", yahooSymbol:"MSFT", fmpSymbol:"MSFT" },
+  { id:"sp500", name:"S&P 500", ticker:"SPY", kind:"Stocks", icon:"S", provider:"market", symbol:"SPY", yahooSymbol:"SPY", fmpSymbol:"SPY", instrumentType:"ETF proxy" },
+  { id:"gold", name:"Gold", ticker:"XAU/USD", kind:"Commodities", icon:"Au", provider:"market", symbol:"XAU/USD", yahooSymbol:"XAUUSD=X", instrumentType:"Spot proxy" },
+  { id:"oil", name:"Crude Oil", ticker:"WTI", kind:"Commodities", icon:"O", provider:"market", symbol:"WTI", yahooSymbol:"CL=F", instrumentType:"Futures proxy" },
+  { id:"eurusd", name:"Euro / US Dollar", ticker:"EUR/USD", kind:"Forex", icon:"€", provider:"market", symbol:"EUR/USD", yahooSymbol:"EURUSD=X" },
+  { id:"gbpusd", name:"British Pound / US Dollar", ticker:"GBP/USD", kind:"Forex", icon:"£", provider:"market", symbol:"GBP/USD", yahooSymbol:"GBPUSD=X" },
+  { id:"usdjpy", name:"US Dollar / Japanese Yen", ticker:"USD/JPY", kind:"Forex", icon:"¥", provider:"market", symbol:"USD/JPY", yahooSymbol:"JPY=X" }
 ];
 
 function cached(key, ttl = TTL) {
@@ -286,7 +286,7 @@ function providers() {
     finnhub: { available: Boolean(process.env.FINNHUB_API_KEY), apiKeyConfigured: Boolean(process.env.FINNHUB_API_KEY) }
   };
 }
-const historySymbols = symbols.filter(item => item.provider === "twelvedata").map(item => ({
+const historySymbols = symbols.filter(item => item.provider === "market").map(item => ({
   id: item.id, symbol: item.symbol, name: item.name, yahooSymbol: item.yahooSymbol
 }));
 function clearCache() { cache.clear(); fxCache = null; }
