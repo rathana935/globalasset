@@ -6,7 +6,8 @@
   let assets = [], activeKind = "All", chart = null, activeRange = "1D";
   const ranges = { "1D":["1h",24], "1W":["1day",7], "1M":["1day",30], "1Y":["1week",52], "ALL":["1month",120] };
   const money=(n,c="USD")=>Number.isFinite(Number(n))?new Intl.NumberFormat("en-US",{style:"currency",currency:/^[A-Z]{3}$/.test(c)?c:"USD",maximumFractionDigits:Number(n)<1?6:2}).format(Number(n)):"—";
-  const pct=n=>Number.isFinite(Number(n))?(Number(n)>=0?"+":"")+Number(n).toFixed(2)+"%":"—";
+  const pct=n=>n!==null&&n!==undefined&&n!==""&&Number.isFinite(Number(n))?(Number(n)>=0?"+":"")+Number(n).toFixed(2)+"%":"—";
+  const numeric=n=>n!==null&&n!==undefined&&n!==""&&Number.isFinite(Number(n))?Number(n):null;
   const safe=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
   const logoUrls={bitcoin:"https://cdn.simpleicons.org/bitcoin/F7931A",ethereum:"https://cdn.simpleicons.org/ethereum/627EEA",solana:"https://cdn.simpleicons.org/solana/9945FF",apple:"https://cdn.simpleicons.org/apple/FFFFFF",nvidia:"https://cdn.simpleicons.org/nvidia/76B900",microsoft:"https://cdn.simpleicons.org/microsoft/F25022"};
@@ -39,19 +40,20 @@
   }
 
   function renderMarketIntel(){
-    const valid=assets.filter(a=>Number.isFinite(Number(a.change24h))&&a.price!=null);
+    const valid=assets.filter(a=>numeric(a.price)!==null&&numeric(a.change24h)!==null);
     const movers=$("#moversList"), heat=$("#assetHeatmap");
     if(movers){
-      const ranked=[...valid].sort((a,b)=>Number(b.change24h)-Number(a.change24h));
-      const leaders=ranked.slice(0,3), laggards=ranked.slice(-3).reverse();
-      const row=a=>'<div class="mover-row">'+logoMarkup(a)+'<span class="mover-name"><b>'+safe(a.name)+'</b><small>'+safe(a.ticker)+'</small></span><span class="mover-value '+(a.change24h>=0?'up':'down')+'">'+safe(pct(a.change24h))+'</span></div>';
-      movers.innerHTML=valid.length?'<div class="mover-column"><div class="mover-label positive-label">TOP GAINERS</div>'+(leaders.length?leaders.map(row).join(""):'<p class="empty">No data</p>')+'</div><div class="mover-column"><div class="mover-label negative-label">TOP LOSERS</div>'+(laggards.length?laggards.map(row).join(""):'<p class="empty">No data</p>')+'</div>':'<p class="empty">No comparable quotes available.</p>';
+      const leaders=valid.filter(a=>numeric(a.change24h)>0).sort((a,b)=>numeric(b.change24h)-numeric(a.change24h)).slice(0,3);
+      const laggards=valid.filter(a=>numeric(a.change24h)<0).sort((a,b)=>numeric(a.change24h)-numeric(b.change24h)).slice(0,3);
+      const row=a=>'<div class="mover-row" role="button" tabindex="0" data-asset-id="'+safe(a.id)+'" title="Select '+safe(a.name)+' in the price chart">'+logoMarkup(a)+'<span class="mover-name"><b>'+safe(a.name)+'</b><small>'+safe(a.ticker)+'</small></span><span class="mover-value '+(numeric(a.change24h)>=0?'up':'down')+'">'+safe(pct(a.change24h))+'</span></div>';
+      movers.innerHTML=valid.length?'<div class="mover-column"><div class="mover-label positive-label">TOP GAINERS</div>'+(leaders.length?leaders.map(row).join(""):'<p class="empty">No positive movers right now.</p>')+'</div><div class="mover-column"><div class="mover-label negative-label">TOP LOSERS</div>'+(laggards.length?laggards.map(row).join(""):'<p class="empty">No negative movers right now.</p>')+'</div>':'<p class="empty">No comparable quotes available.</p>';
     }
     if(heat){
+      const maxAbs=Math.max(1,...assets.map(a=>Math.abs(numeric(a.change24h)??0)));
       heat.innerHTML=assets.length?assets.map(a=>{
-        const n=Number(a.change24h), tone=a.price==null||!Number.isFinite(n)?"flat":n>=0?"positive":"negative";
-        const width=Math.min(100,Math.abs(n)*8);
-        return '<div class="heat-tile '+tone+'" title="'+safe(a.name)+' · '+(a.price!=null?safe(pct(n)):"Quote unavailable")+'"><span>'+safe(a.ticker)+'</span><b>'+(a.price!=null?safe(pct(n)):"—")+'</b><i style="width:'+width+'%"></i></div>';
+        const n=numeric(a.change24h), hasQuote=numeric(a.price)!==null&&n!==null, tone=!hasQuote?"flat":n>=0?"positive":"negative";
+        const width=hasQuote?Math.round(Math.abs(n)/maxAbs*100):0;
+        return '<div class="heat-tile '+tone+'" role="button" tabindex="0" data-asset-id="'+safe(a.id)+'" title="'+safe(a.name)+' · '+(hasQuote?safe(pct(n)):"Quote unavailable")+'"><span>'+safe(a.ticker)+'</span><b>'+(hasQuote?safe(pct(n)):"—")+'</b><i style="width:'+width+'%"></i></div>';
       }).join(""):'<p class="empty">No market data available.</p>';
     }
     const status=$("#usMarketStatus");
@@ -69,9 +71,16 @@
 
   function sortedAssets(list){
     const mode=$("#assetSort")?.value||"default", copy=[...list];
-    if(mode==="changeDesc")copy.sort((a,b)=>((Number.isFinite(Number(b.change24h))?Number(b.change24h):-Infinity))-((Number.isFinite(Number(a.change24h))?Number(a.change24h):-Infinity)));
-    if(mode==="changeAsc")copy.sort((a,b)=>((Number.isFinite(Number(a.change24h))?Number(a.change24h):Infinity))-(Number(b.change24h)||Infinity));
-    if(mode==="priceDesc")copy.sort((a,b)=>((Number.isFinite(Number(b.price))?Number(b.price):-Infinity))-(Number(a.price)||-Infinity));
+    const compare=(a,b,key,direction)=>{
+      const av=numeric(a[key]), bv=numeric(b[key]);
+      if(av===null&&bv===null)return 0;
+      if(av===null)return 1;
+      if(bv===null)return -1;
+      return direction*(av-bv);
+    };
+    if(mode==="changeDesc")copy.sort((a,b)=>compare(a,b,"change24h",-1));
+    if(mode==="changeAsc")copy.sort((a,b)=>compare(a,b,"change24h",1));
+    if(mode==="priceDesc")copy.sort((a,b)=>compare(a,b,"price",-1));
     if(mode==="nameAsc")copy.sort((a,b)=>String(a.name).localeCompare(String(b.name)));
     return copy;
   }
@@ -85,6 +94,15 @@
   $("#menuToggle").addEventListener("click",()=>document.querySelector(".main-nav").classList.toggle("open"));
   document.querySelectorAll("#marketTabs .tab").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll("#marketTabs .tab").forEach(x=>x.classList.remove("active"));b.classList.add("active");activeKind=b.dataset.kind;renderRows();}));
   document.querySelectorAll("#rangeTabs .range").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll("#rangeTabs .range").forEach(x=>x.classList.remove("active"));b.classList.add("active");activeRange=b.dataset.range;loadChart($("#chartAsset").value);}));
+  function openAssetChart(id){
+    const select=$("#chartAsset");
+    if(!select||![...select.options].some(option=>option.value===id))return;
+    select.value=id;
+    loadChart(id);
+    document.querySelector(".chart-surface")?.scrollIntoView({behavior:"smooth",block:"center"});
+  }
+  document.addEventListener("click",event=>{const target=event.target.closest("[data-asset-id]");if(target)openAssetChart(target.dataset.assetId);});
+  document.addEventListener("keydown",event=>{if((event.key==="Enter"||event.key===" ")&&event.target.matches("[data-asset-id][role=button]")){event.preventDefault();openAssetChart(event.target.dataset.assetId);}});
   $("#assetSort").addEventListener("change",renderRows);$("#assetSearch").addEventListener("input",renderRows);$("#searchForm").addEventListener("submit",e=>{e.preventDefault();$("#markets").scrollIntoView({behavior:"smooth"});renderRows();});$("#refresh").addEventListener("click",loadMarkets);$("#swap").addEventListener("click",()=>{const a=$("#from"),b=$("#to"),v=a.value;a.value=b.value;b.value=v;});$("#convert").addEventListener("click",convert);$("#chartAsset").addEventListener("change",()=>loadChart($("#chartAsset").value));
   loadMarkets();loadNews();setInterval(loadMarkets,60000);
 })();
