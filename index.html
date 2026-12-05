@@ -17,9 +17,9 @@
 <header class="site-header">
   <a class="brand" href="./"><span class="brand-mark">G</span><span>GlobalAsset</span></a>
   <nav class="main-nav" aria-label="Main navigation">
-    <a class="active" href="#overview">Overview</a><a href="#markets">Markets</a><a href="#tools">Tools</a><a href="#insights">Insights</a>
+    <a class="active" href="#overview">Overview</a><a href="#pulse">Market pulse</a><a href="#markets">Markets</a><a href="#tools">Tools</a><a href="#insights">Insights</a>
   </nav>
-  <div class="header-actions"><span class="preview-label">FRONTEND PREVIEW</span><button class="theme-toggle" id="theme" aria-label="Toggle color theme">☀</button><button class="menu-toggle" id="menuToggle" aria-label="Open menu">☰</button></div>
+  <div class="header-actions"><span class="preview-label">GLOBAL MARKET DASHBOARD</span><button class="theme-toggle" id="theme" aria-label="Toggle color theme">☀</button><button class="menu-toggle" id="menuToggle" aria-label="Open menu">☰</button></div>
 </header>
 <div class="market-ticker" aria-label="Scrolling market prices">
   <div class="ticker-label"><span class="ticker-live-dot"></span> MARKETS</div>
@@ -44,7 +44,7 @@
     <article class="metric-card"><div class="metric-top"><span class="metric-icon forex">€</span><span class="asset-type">FOREX</span></div><div class="metric-name">EUR / USD <small>EUR/USD</small></div><div class="metric-value" id="eurPrice">—</div><div class="metric-change neutral" id="eurChange">Connect live data</div></article>
   </section>
 
-  <section class="market-intel section-block" aria-label="Market intelligence">
+  <section class="market-intel section-block" id="pulse" aria-label="Market intelligence">
     <div class="section-heading"><div><div class="eyebrow">MARKET PULSE</div><h2>What markets are doing</h2><p class="section-intro">A quick view of price movement across the assets covered by GlobalAsset.</p></div></div>
     <div class="market-status-grid" id="marketStatus">
       <article class="surface status-card"><span class="status-kicker">US EQUITIES</span><b id="usMarketStatus">Checking session…</b><small>NYSE / Nasdaq · regular session</small></article>
