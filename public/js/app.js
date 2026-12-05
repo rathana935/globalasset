@@ -151,7 +151,7 @@
     const list=sortedAssets(assets.filter(a=>(activeKind==="All"||a.kind===activeKind)&&(a.name+" "+a.ticker+" "+a.kind).toLowerCase().includes(q)));
     $("#assetRows").innerHTML=list.length?list.map(a=>'<tr><td><div class="asset-name">'+logoMarkup(a)+'<span><b>'+safe(a.name)+'</b><small>'+safe(a.ticker)+'</small></span></div></td><td><span class="type-pill">'+safe(a.kind)+(a.instrumentType?" · "+safe(a.instrumentType):"")+'</span></td><td class="right price-cell">'+(a.price!=null?money(a.price,a.currency||"USD"):"—")+'</td><td class="right"><span class="table-change '+(a.change24h<0?"down":a.change24h==null?"neutral":"up")+'">'+(a.price!=null?pct(a.change24h):"—")+'</span></td><td class="source-col">'+safe(a.source||"—")+(a.error?'<small class="unavailable"> · '+safe(a.error)+'</small>':a.warning?'<small class="unavailable"> · delayed / backup</small>':"")+'</td></tr>').join(""):'<tr><td colspan="5" class="empty">No matching assets found.</td></tr>';
   }
-  async function loadMarkets(){
+  async function loadMarkets(refreshChart=true){
     $("#refresh").disabled=true;$("#updated").textContent="Connecting to market providers…";
     try{
       const d=await api("/api/market/assets");assets=d.assets||[];
@@ -163,7 +163,7 @@
       const backups=assets.filter(a=>a.source&&a.source.includes("backup")).length;
       if(backups)$("#updated").textContent+=" · "+backups+" backup-feed quotes";
       if(!count)$("#updated").textContent+=" · Market providers unavailable; retry later.";
-      await loadChart($("#chartAsset").value);
+      if(refreshChart)await loadChart($("#chartAsset").value);
     }catch(e){
       $("#updated").textContent=e.message;assets=[];renderTicker();renderMarketIntel();renderExplorer();populateAssetTool();
       ["#gold","#btc","#sp","#eur"].forEach(id=>updateMetric(id,null));
@@ -214,5 +214,5 @@
   $("#assetSort").addEventListener("change",renderRows);$("#assetSearch").addEventListener("input",renderRows);$("#searchForm").addEventListener("submit",e=>{e.preventDefault();$("#markets").scrollIntoView({behavior:"smooth"});renderRows();});
   $("#refresh").addEventListener("click",loadMarkets);$("#swap").addEventListener("click",()=>{const a=$("#from"),b=$("#to"),v=a.value;a.value=b.value;b.value=v;});
   $("#convert").addEventListener("click",convert);$("#chartAsset").addEventListener("change",()=>loadChart($("#chartAsset").value));
-  loadMarkets();loadNews();checkOnchainStatus();setInterval(loadMarkets,60000);
+  loadMarkets();loadNews();checkOnchainStatus();setInterval(()=>loadMarkets(false),300000);
 })();
