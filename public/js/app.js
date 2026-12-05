@@ -199,7 +199,8 @@
       const cards=entries.slice(0,6).map(entry=>{
         const title=entry.title&&entry.title.$t?entry.title.$t:"Untitled article";
         const linkEntry=(entry.link||[]).find(item=>item.rel==="alternate"&&item.type==="text/html");
-        const url=linkEntry&&linkEntry.href?linkEntry.href:blogHome;
+        let url=linkEntry&&linkEntry.href?linkEntry.href:blogHome;
+        try{const parsedUrl=new URL(url);if(parsedUrl.protocol!=="https:"||parsedUrl.hostname!=="dailytechnologyhotnews.blogspot.com")url=blogHome;}catch(_){url=blogHome;}
         let summary=entry.summary&&entry.summary.$t?entry.summary.$t:(entry.content&&entry.content.$t?entry.content.$t:"");
         summary=summary.replace(/<script[\s\S]*?<\/script>/gi," ").replace(/<style[\s\S]*?<\/style>/gi," ").replace(/<[^>]*>/g," ").replace(/&nbsp;/g," ").replace(/&amp;/g,"&").replace(/&#39;/g,"'").replace(/&quot;/g,'"').replace(/\s+/g," ").trim();
         const date=entry.published&&entry.published.$t?new Date(entry.published.$t):null;
