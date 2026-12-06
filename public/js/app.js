@@ -149,16 +149,21 @@
     const a=assets.find(x=>x.id===id),names={gold:["Gold","XAU/USD"],apple:["Apple","AAPL"],nvidia:["NVIDIA","NVDA"],microsoft:["Microsoft","MSFT"],sp500:["S&P 500 ETF proxy","SPY"],oil:["Crude Oil","WTI"],eurusd:["Euro / US Dollar","EUR/USD"],gbpusd:["British Pound / US Dollar","GBP/USD"],usdjpy:["US Dollar / Japanese Yen","USD/JPY"]};
     const name=a?.name||names[id]?.[0]||"Market asset",ticker=a?.ticker||names[id]?.[1]||"";
     $("#chartTitle").textContent=name+" · "+ticker;$("#chartPrice").textContent=a?.price!=null?money(a.price,a.currency||"USD"):"—";
-    $("#chartStatus").textContent=a?.price!=null?"Latest quote · "+(a.source||"Provider")+(a.isStale?" · cached":""):"Quote unavailable · attempting historical feed";
+    $("#chartStatus").textContent="Loading "+activeRange+" historical data…";
     const [interval,size]=ranges[activeRange];
+    const descriptions={"1D":"Intraday · hourly observations","1W":"1 week · daily observations","1M":"1 month · daily observations","1Y":"1 year · weekly observations","ALL":"Long-term · monthly observations"};
     try{
       const d=await api("/api/market/history/"+encodeURIComponent(id)+"?interval="+interval+"&outputsize="+size),vals=d.values||[];
       if(!vals.length)throw new Error("No historical data returned.");
       $("#chartEmpty").hidden=true;if(chart)chart.destroy();
-      chart=new Chart($("#priceChart"),{type:"line",data:{labels:vals.map(v=>v.time),datasets:[{data:vals.map(v=>Number(v.close)),borderColor:"#c9a45c",backgroundColor:"rgba(201,164,92,.12)",fill:true,tension:.34,pointRadius:0,borderWidth:2}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},interaction:{mode:"index",intersect:false},scales:{x:{grid:{display:false},ticks:{maxTicksLimit:5,color:"#8792a3",font:{size:10}}},y:{grid:{color:"rgba(130,145,165,.13)"},ticks:{maxTicksLimit:5,color:"#8792a3",font:{size:10}}}}}});
-      $("#chartMessage").textContent="Historical "+interval+" data · "+(d.source||"Connected market provider")+" · "+vals.length+" observations";
+      const intraday=interval==="1h"||interval==="30min"||interval==="15min"||interval==="5min"||interval==="1min";
+      const dateLabel=value=>{const date=new Date(value);if(Number.isNaN(date.getTime()))return String(value);return intraday?date.toLocaleString(undefined,{month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"}):date.toLocaleDateString(undefined,{year:"numeric",month:"short",day:"numeric"});};
+      chart=new Chart($("#priceChart"),{type:"line",data:{labels:vals.map(v=>dateLabel(v.time)),datasets:[{data:vals.map(v=>Number(v.close)),borderColor:"#c9a45c",backgroundColor:"rgba(201,164,92,.12)",fill:true,tension:.25,pointRadius:0,borderWidth:2}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{title:items=>items.length?items[0].label:""}}},interaction:{mode:"index",intersect:false},scales:{x:{grid:{display:false},ticks:{maxTicksLimit:5,color:"#8792a3",font:{size:10}}},y:{grid:{color:"rgba(130,145,165,.13)"},ticks:{maxTicksLimit:5,color:"#8792a3",font:{size:10}}}}}});
+      $("#chartStatus").textContent="Historical source · "+(d.source||"Provider not identified")+(d.isStale?" · cached data":"");
+      $("#chartMessage").textContent=descriptions[activeRange]+" · "+(d.source||"Unknown source")+" · "+vals.length+" observations · Last observation: "+(d.updatedAt?new Date(d.updatedAt).toLocaleString():"not supplied")+(d.warning?" · "+d.warning:"");
     }catch(e){
-      $("#chartEmpty").hidden=false;$("#chartEmpty").textContent=e.message;$("#chartMessage").textContent="Historical data may be delayed or unavailable for this instrument.";
+      $("#chartStatus").textContent="Historical data unavailable";
+      $("#chartEmpty").hidden=false;$("#chartEmpty").textContent=e.message;$("#chartMessage").textContent="No reliable historical series could be loaded for this interval.";
       if(chart){chart.destroy();chart=null;}
     }
   }
