@@ -174,9 +174,11 @@ async function getAssetList() {
 }
 
 function yahooRange(interval, outputsize) {
-  if (interval === "1min" || interval === "5min" || interval === "15min" || interval === "30min" || interval === "1h") {
-    return { range: interval === "1min" ? "1d" : interval === "5min" ? "5d" : interval === "15min" ? "1mo" : interval === "30min" ? "1mo" : "3mo", interval: interval === "1h" ? "60m" : interval };
-  }
+  if (interval === "1min") return { range: "1d", interval: "1m" };
+  if (interval === "5min") return { range: "5d", interval: "5m" };
+  if (interval === "15min") return { range: "1mo", interval: "15m" };
+  if (interval === "30min") return { range: "1mo", interval: "30m" };
+  if (interval === "1h") return { range: "1d", interval: "60m" };
   if (interval === "1week") return { range: "5y", interval: "1wk" };
   if (interval === "1month") return { range: "max", interval: "1mo" };
   return { range: outputsize > 30 ? "1y" : "3mo", interval: "1d" };
@@ -205,6 +207,7 @@ async function getHistory(symbol, interval = "1day", outputsize = 30) {
   const key = "history:" + asset.id + ":" + interval + ":" + outputsize;
   const old = cached(key);
   if (old) return old;
+
   let fmpHistoryError = null;
   if (interval === "1day" && asset.fmpSymbol && process.env.FMP_API_KEY) {
     try {
@@ -221,21 +224,37 @@ async function getHistory(symbol, interval = "1day", outputsize = 30) {
         .slice(-outputsize)
         .map(row => ({ time: row.date, close: Number(row.price), open: null, high: null, low: null }));
       if (!values.length) throw new Error("FMP returned no daily historical prices.");
-      return save(key, values);
+      return save(key, {
+        values,
+        source: "Financial Modeling Prep (EOD)",
+        warning: "Daily closing prices; not intraday or real-time data.",
+        updatedAt: values[values.length - 1].time,
+        interval,
+        isStale: false
+      });
     } catch (error) { fmpHistoryError = error; }
   }
+
   try {
     const values = await getYahooHistory(asset, interval, outputsize);
     if (!values.length) throw new Error("No historical values were returned.");
-    return save(key, values);
+    return save(key, {
+      values,
+      source: "Yahoo Finance (backup)",
+      warning: "Historical prices may be delayed. Yahoo Finance is an unofficial data endpoint.",
+      updatedAt: values[values.length - 1].time,
+      interval,
+      isStale: false
+    });
   } catch (backupError) {
     const previous = staleCached(key);
-    if (previous) return previous;
+    if (previous) {
+      return { ...previous, isStale: true, warning: "Showing previously cached historical data because current provider requests failed." };
+    }
     throw new Error("Historical data unavailable. " +
       (fmpHistoryError ? "FMP: " + fmpHistoryError.message + " · " : "") + backupError.message);
   }
 }
-
 async function getFxRates() {
   if (fxCache && Date.now() - fxCache.at < FX_TTL) return fxCache.value;
   const data = await jsonFetch("https://open.er-api.com/v6/latest/USD");
@@ -291,7 +310,8 @@ function providers() {
   };
 }
 const historySymbols = symbols.filter(item => item.provider === "market").map(item => ({
-  id: item.id, symbol: item.symbol, name: item.name, yahooSymbol: item.yahooSymbol
+  id: item.id, symbol: item.symbol, name: item.name,
+  yahooSymbol: item.yahooSymbol, fmpSymbol: item.fmpSymbol || null
 }));
 function clearCache() { cache.clear(); fxCache = null; }
 module.exports = { symbols, historySymbols, getAssetList, getHistory, convert, getNews, providers, clearCache };
