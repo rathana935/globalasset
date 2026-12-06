@@ -123,3 +123,14 @@
 @media(max-width:900px){.market-directory-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.market-extra-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:700px){.market-directory-grid,.market-extra-grid,.blogger-feed-grid{grid-template-columns:1fr}.market-card-image{height:175px}.market-card-copy p{min-height:0}.blogger-post-thumb{height:190px}.blogger-feed-section .section-heading{align-items:flex-start}.blogger-all-link{white-space:normal}}
 .light-theme .market-image-card,.light-theme .blogger-post-card{background:#fff}
+
+/* GlobalAsset reserved advertising layout — containers remain hidden until approved integration is enabled. */
+.ga-ad-slot{width:100%;max-width:100%;margin:26px auto;padding:12px;min-height:112px;border:1px solid rgba(179,194,214,.12);border-radius:12px;background:linear-gradient(135deg,rgba(23,38,61,.72),rgba(20,34,56,.55));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;overflow:hidden;text-align:center}
+.ga-ad-slot[hidden]{display:none!important}
+.ga-ad-label{font-size:9px;letter-spacing:1.4px;text-transform:uppercase;color:var(--muted);opacity:.8}
+.ga-ad-placeholder{font-size:12px;font-weight:600;color:var(--muted)}
+.ga-ad-slot--leaderboard{max-width:970px;min-height:116px}
+.ga-ad-slot--rectangle{max-width:340px;min-height:274px;margin:30px auto}
+.ga-ad-slot--responsive{max-width:970px;min-height:120px}
+.ga-ad-slot--in-article{max-width:360px;min-height:274px;margin:28px auto}
+@media(max-width:600px){.ga-ad-slot{margin:20px auto;padding:10px}.ga-ad-slot--leaderboard,.ga-ad-slot--responsive{min-height:90px}.ga-ad-slot--rectangle,.ga-ad-slot--in-article{max-width:100%;min-height:250px}}
