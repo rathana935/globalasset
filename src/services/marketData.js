@@ -68,7 +68,7 @@ async function getCoinMarkets() {
   const mapped = symbols.filter(asset => asset.kind === "Crypto").map(asset => {
     const row = data.find(item => item && item.id === asset.coinId);
     if (!row || !isValidPrice(row.current_price)) {
-      return { id: asset.id, name: asset.name, ticker: asset.ticker, kind: asset.kind, icon: asset.icon, price: null, change24h: null, marketCap: null, source: "CoinGecko", updatedAt: null, error: "CoinGecko did not return a valid positive price for this asset." };
+      return { id: asset.id, name: asset.name, ticker: asset.ticker, kind: asset.kind, icon: asset.icon, price: null, change24h: null, marketCap: null, source: "CoinGecko", updatedAt: null, quoteStatus: "UNAVAILABLE", error: "CoinGecko did not return a valid positive price for this asset." };
     }
     const change = row.price_change_percentage_24h == null || row.price_change_percentage_24h === "" ? null : Number(row.price_change_percentage_24h);
     const cap = row.market_cap == null || row.market_cap === "" ? null : Number(row.market_cap);
