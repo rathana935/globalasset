@@ -35,6 +35,12 @@ function save(key, value) {
   cache.set(key, { at: Date.now(), value });
   return value;
 }
+function isValidPrice(value) {
+  return Number.isFinite(Number(value)) && Number(value) > 0;
+}
+function validTimestamp(value) {
+  return typeof value === "string" && Number.isFinite(Date.parse(value)) ? value : null;
+}
 function errorMessage(data, status) {
   return (data && (data.message || data.error)) || ("Provider returned HTTP " + status);
 }
@@ -56,13 +62,18 @@ async function getCoinMarkets() {
     headers
   );
   if (!Array.isArray(data)) throw new Error("CoinGecko returned an unexpected response.");
-  const mapped = data.map(x => ({
-    id: x.id, name: x.name, ticker: String(x.symbol || "").toUpperCase(),
-    kind: "Crypto", icon: String(x.symbol || "").toUpperCase(),
-    price: Number(x.current_price), change24h: Number.isFinite(Number(x.price_change_percentage_24h)) ? Number(x.price_change_percentage_24h) : null,
-    marketCap: x.market_cap, source: "CoinGecko",
-    updatedAt: x.last_updated || new Date().toISOString()
-  }));
+  const mapped = symbols.filter(asset => asset.kind === "Crypto").map(asset => {
+    const row = data.find(item => item && item.id === asset.coinId);
+    if (!row || !isValidPrice(row.current_price)) {
+      return { id: asset.id, name: asset.name, ticker: asset.ticker, kind: asset.kind, icon: asset.icon, price: null, change24h: null, marketCap: null, source: "CoinGecko", updatedAt: null, error: "CoinGecko did not return a valid positive price for this asset." };
+    }
+    const change = Number(row.price_change_percentage_24h);
+    const cap = Number(row.market_cap);
+    return { id: asset.id, name: asset.name, ticker: asset.ticker, kind: asset.kind, icon: asset.icon,
+      price: Number(row.current_price), change24h: Number.isFinite(change) ? change : null,
+      marketCap: Number.isFinite(cap) && cap >= 0 ? cap : null, source: "CoinGecko",
+      updatedAt: validTimestamp(row.last_updated) };
+  });
   return save(key, mapped);
 }
 
@@ -78,16 +89,17 @@ async function getYahooQuote(asset) {
   const meta = result.meta || {};
   const quotes = result.indicators && result.indicators.quote && result.indicators.quote[0];
   const closes = quotes && Array.isArray(quotes.close) ? quotes.close.filter(Number.isFinite) : [];
-  const price = Number(meta.regularMarketPrice ?? closes[closes.length - 1]);
+  const rawPrice = meta.regularMarketPrice ?? closes[closes.length - 1];
+  const price = Number(rawPrice);
   const previous = Number(meta.chartPreviousClose ?? meta.previousClose ?? closes[closes.length - 2]);
-  if (!Number.isFinite(price)) throw new Error("Yahoo Finance did not return a valid quote for " + asset.yahooSymbol + ".");
+  if (!isValidPrice(rawPrice)) throw new Error("Yahoo Finance did not return a valid positive quote for " + asset.yahooSymbol + ".");
   const change = Number.isFinite(previous) && previous !== 0 ? ((price - previous) / previous) * 100 : null;
   return save(key, {
     price,
     change24h: change,
     currency: meta.currency || (asset.kind === "Forex" ? "USD" : "USD"),
     source: "Yahoo Finance (backup)",
-    updatedAt: meta.regularMarketTime ? new Date(meta.regularMarketTime * 1000).toISOString() : new Date().toISOString(),
+    updatedAt: Number.isFinite(Number(meta.regularMarketTime)) && Number(meta.regularMarketTime) > 0 ? new Date(Number(meta.regularMarketTime) * 1000).toISOString() : null,
     warning: "Backup quote; prices may be delayed and Yahoo Finance does not provide a service-level guarantee."
   });
 }
@@ -110,13 +122,13 @@ async function getFmpQuote(asset) {
     const detail = data && (data["Error Message"] || data.message || data.error);
     throw new Error(detail || "FMP returned no end-of-day prices for " + asset.fmpSymbol + ".");
   }
-  const rows = data.filter(row => row && row.date && Number.isFinite(Number(row.price)))
+  const rows = data.filter(row => row && validTimestamp(row.date) && isValidPrice(row.price))
     .sort((a, b) => String(a.date).localeCompare(String(b.date)));
   if (!rows.length) throw new Error("FMP returned no valid end-of-day prices.");
   const latest = rows[rows.length - 1];
   const previous = rows.length > 1 ? rows[rows.length - 2] : null;
   const price = Number(latest.price);
-  const change24h = previous && Number(previous.price) !== 0
+  const change24h = previous && isValidPrice(previous.price)
     ? ((price - Number(previous.price)) / Number(previous.price)) * 100
     : null;
   return save(key, {
@@ -198,7 +210,7 @@ async function getYahooHistory(asset, interval, outputsize) {
     open: Number(quote.open && quote.open[index]),
     high: Number(quote.high && quote.high[index]),
     low: Number(quote.low && quote.low[index])
-  })).filter(item => Number.isFinite(item.close));
+  })).filter(item => isValidPrice(item.close));
   return values.slice(-outputsize);
 }
 async function getHistory(symbol, interval = "1day", outputsize = 30) {
@@ -219,7 +231,7 @@ async function getHistory(symbol, interval = "1day", outputsize = 30) {
         "&apikey=" + encodeURIComponent(process.env.FMP_API_KEY);
       const data = await jsonFetch(url);
       if (!Array.isArray(data)) throw new Error((data && (data["Error Message"] || data.message)) || "FMP history response was unexpected.");
-      const values = data.filter(row => row && row.date && Number.isFinite(Number(row.price)))
+      const values = data.filter(row => row && validTimestamp(row.date) && isValidPrice(row.price))
         .sort((a, b) => String(a.date).localeCompare(String(b.date)))
         .slice(-outputsize)
         .map(row => ({ time: row.date, close: Number(row.price), open: null, high: null, low: null }));
