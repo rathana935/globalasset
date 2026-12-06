@@ -93,7 +93,7 @@ async function getYahooQuote(asset) {
   const price = Number(rawPrice);
   const previous = Number(meta.chartPreviousClose ?? meta.previousClose ?? closes[closes.length - 2]);
   if (!isValidPrice(rawPrice)) throw new Error("Yahoo Finance did not return a valid positive quote for " + asset.yahooSymbol + ".");
-  const change = Number.isFinite(previous) && previous !== 0 ? ((price - previous) / previous) * 100 : null;
+  const change = isValidPrice(previous) ? ((price - previous) / previous) * 100 : null;
   return save(key, {
     price,
     change24h: change,
@@ -281,12 +281,15 @@ async function convert(amount, from, to) {
   const data = await getFxRates();
   const fromRate = Number(data.rates[from]);
   const toRate = Number(data.rates[to]);
-  if (!Number.isFinite(fromRate) || !Number.isFinite(toRate) || fromRate <= 0) {
+  if (!Number.isFinite(fromRate) || !Number.isFinite(toRate) || fromRate <= 0 || toRate <= 0) {
     throw new Error("The free exchange-rate feed does not currently support " + from + " or " + to + ".");
   }
+  if (toRate <= 0) throw new Error("The exchange-rate provider returned an invalid rate for " + to + ".");
   const rate = toRate / fromRate;
+  const result = amount * rate;
+  if (!Number.isFinite(result)) throw new Error("The converted amount is outside the supported numeric range.");
   return {
-    amount, result: amount * rate, rate, from, to,
+    amount, result, rate, from, to,
     source: "ExchangeRate-API (daily reference rates)",
     updatedAt: data.time_last_update_utc || new Date().toISOString(),
     warning: "Reference rates are updated periodically and may differ from a live trading rate."
