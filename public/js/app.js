@@ -133,8 +133,12 @@
       const count=assets.filter(a=>numeric(a.price)!==null).length;
       $("#updated").textContent="Data checked "+new Date(d.checkedAt||Date.now()).toLocaleString()+" · "+count+" of "+assets.length+" assets have quotes";
       $("#dataNotice").classList.toggle("warning",count<assets.length);
-      const backups=assets.filter(a=>a.source&&a.source.includes("backup")).length;
-      if(backups)$("#updated").textContent+=" · "+backups+" backup-feed quotes";
+      const delayed=assets.filter(a=>a.quoteStatus==="DELAYED").length;
+      const eod=assets.filter(a=>a.quoteStatus==="EOD").length;
+      const stale=assets.filter(a=>a.quoteStatus==="STALE"||a.isStale).length;
+      if(delayed)$("#updated").textContent+=" · "+delayed+" delayed/unverified quotes";
+      if(eod)$("#updated").textContent+=" · "+eod+" end-of-day quotes";
+      if(stale)$("#updated").textContent+=" · "+stale+" stale quotes";
       if(!count)$("#updated").textContent+=" · Market providers unavailable; retry later.";
       if(refreshChart)await loadChart($("#chartAsset").value);
     }catch(e){
