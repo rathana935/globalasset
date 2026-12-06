@@ -7,6 +7,9 @@ const COIN_TTL = 60 * 1000;
 const FX_TTL = 12 * 60 * 60 * 1000;
 const FMP_TTL = 6 * 60 * 60 * 1000;
 let fxCache = null;
+const newsCache = new Map();
+const NEWS_TTL = 5 * 60 * 1000;
+const NEWS_STALE_TTL = 30 * 60 * 1000;
 
 const symbols = [
   { id:"bitcoin", name:"Bitcoin", ticker:"BTC", kind:"Crypto", icon:"₿", provider:"coingecko", coinId:"bitcoin" },
@@ -67,10 +70,10 @@ async function getCoinMarkets() {
     if (!row || !isValidPrice(row.current_price)) {
       return { id: asset.id, name: asset.name, ticker: asset.ticker, kind: asset.kind, icon: asset.icon, price: null, change24h: null, marketCap: null, source: "CoinGecko", updatedAt: null, error: "CoinGecko did not return a valid positive price for this asset." };
     }
-    const change = Number(row.price_change_percentage_24h);
-    const cap = Number(row.market_cap);
+    const change = row.price_change_percentage_24h == null || row.price_change_percentage_24h === "" ? null : Number(row.price_change_percentage_24h);
+    const cap = row.market_cap == null || row.market_cap === "" ? null : Number(row.market_cap);
     return { id: asset.id, name: asset.name, ticker: asset.ticker, kind: asset.kind, icon: asset.icon,
-      price: Number(row.current_price), change24h: Number.isFinite(change) ? change : null,
+      price: Number(row.current_price), change24h: Number.isFinite(change) ? change : null, changePeriod: "24-hour",
       marketCap: Number.isFinite(cap) && cap >= 0 ? cap : null, source: "CoinGecko",
       updatedAt: validTimestamp(row.last_updated) };
   });
@@ -97,6 +100,7 @@ async function getYahooQuote(asset) {
   return save(key, {
     price,
     change24h: change,
+    changePeriod: "daily",
     currency: meta.currency || (asset.kind === "Forex" ? "USD" : "USD"),
     source: "Yahoo Finance (backup)",
     updatedAt: Number.isFinite(Number(meta.regularMarketTime)) && Number(meta.regularMarketTime) > 0 ? new Date(Number(meta.regularMarketTime) * 1000).toISOString() : null,
@@ -134,6 +138,7 @@ async function getFmpQuote(asset) {
   return save(key, {
     price,
     change24h,
+    changePeriod: "daily",
     currency: "USD",
     source: "Financial Modeling Prep (EOD)",
     updatedAt: null,
@@ -160,10 +165,11 @@ async function getAssetQuote(asset) {
         (backup.warning || "")
     };
   } catch (backupError) {
-    const previous = staleCached("fmp:eod:" + asset.fmpSymbol) ||
-      staleCached("yahoo:" + asset.yahooSymbol);
+    const candidates = [staleCached("fmp:eod:" + asset.fmpSymbol), staleCached("yahoo:" + asset.yahooSymbol)].filter(Boolean);
+    const timestampOf = quote => Date.parse(quote.updatedAt || quote.quoteDate || "") || 0;
+    const previous = candidates.sort((a, b) => timestampOf(b) - timestampOf(a))[0];
     if (previous) {
-      return { ...previous, isStale: true, warning: "Showing a previously cached quote because current provider requests failed." };
+      return { ...previous, isStale: true, warning: "Showing the freshest available cached quote because current provider requests failed." };
     }
     throw new Error((fmpError ? "FMP: " + fmpError.message + " · " : "") +
       "Yahoo backup: " + backupError.message);
@@ -270,12 +276,17 @@ async function getHistory(symbol, interval = "1day", outputsize = 30) {
 }
 async function getFxRates() {
   if (fxCache && Date.now() - fxCache.at < FX_TTL) return fxCache.value;
-  const data = await jsonFetch("https://open.er-api.com/v6/latest/USD");
-  if (data.result !== "success" || !data.rates || !Number.isFinite(Number(data.rates.USD))) {
-    throw new Error("Exchange-rate provider returned an unexpected response.");
+  try {
+    const data = await jsonFetch("https://open.er-api.com/v6/latest/USD");
+    if (data.result !== "success" || !data.rates || !Number.isFinite(Number(data.rates.USD))) {
+      throw new Error("Exchange-rate provider returned an unexpected response.");
+    }
+    fxCache = { at: Date.now(), value: data };
+    return data;
+  } catch (error) {
+    if (fxCache && Date.now() - fxCache.at < 7 * 24 * 60 * 60 * 1000) return { ...fxCache.value, _stale: true };
+    throw error;
   }
-  fxCache = { at: Date.now(), value: data };
-  return data;
 }
 async function convert(amount, from, to) {
   if (from === to) return { amount, result: amount, rate: 1, from, to, source: "Identity" };
@@ -293,27 +304,44 @@ async function convert(amount, from, to) {
     amount, result, rate, from, to,
     source: "ExchangeRate-API (daily reference rates)",
     updatedAt: data.time_last_update_utc || new Date().toISOString(),
-    warning: "Reference rates are updated periodically and may differ from a live trading rate."
+    warning: data._stale ? "Provider unavailable; using a previously cached reference rate. It may be up to 7 days old." : "Reference rates are updated periodically and may differ from a live trading rate."
   };
 }
 
 async function getNews(requestedCategory = "general") {
   const allowedCategories = new Set(["general", "crypto", "forex", "merger"]);
   const category = allowedCategories.has(String(requestedCategory).toLowerCase()) ? String(requestedCategory).toLowerCase() : "general";
-  if (!process.env.FINNHUB_API_KEY) throw new Error("Finnhub API key is not configured.");
-  let data;
+  const cachedNews = newsCache.get(category);
+  if (cachedNews && Date.now() - cachedNews.at < NEWS_TTL) return cachedNews.articles;
+  if (!process.env.FINNHUB_API_KEY) {
+    if (cachedNews && Date.now() - cachedNews.at < NEWS_STALE_TTL) return cachedNews.articles;
+    throw new Error("Finnhub API key is not configured.");
+  }
   try {
-    data = await jsonFetch("https://finnhub.io/api/v1/news?category=" + encodeURIComponent(category) + "&token=" + encodeURIComponent(process.env.FINNHUB_API_KEY));
+    const data = await jsonFetch("https://finnhub.io/api/v1/news?category=" + encodeURIComponent(category) + "&token=" + encodeURIComponent(process.env.FINNHUB_API_KEY));
+    if (!Array.isArray(data)) throw new Error("Finnhub returned an unexpected news response.");
+    const articles = data.slice(0, 20).map(n => {
+      let url = null;
+      try { const parsed = new URL(String(n.url || "")); if (["https:", "http:"].includes(parsed.protocol)) url = parsed.href; } catch (_) {}
+      const timestamp = Number(n.datetime);
+      let image = null;
+      try { const parsedImage = new URL(String(n.image || "")); if (["https:", "http:"].includes(parsedImage.protocol)) image = parsedImage.href; } catch (_) {}
+      return {
+        headline: String(n.headline || "").trim(),
+        summary: String(n.summary || "").trim(),
+        source: String(n.source || "Market news publisher").trim(),
+        url, image,
+        datetime: Number.isFinite(timestamp) && timestamp > 0 ? new Date(timestamp * 1000).toISOString() : null
+      };
+    }).filter(article => article.headline && article.url);
+    newsCache.set(category, { at: Date.now(), articles });
+    return articles;
   } catch (error) {
+    if (cachedNews && Date.now() - cachedNews.at < NEWS_STALE_TTL) return cachedNews.articles;
     if (/HTTP 401|HTTP 403/i.test(error.message)) throw new Error("Finnhub rejected the news API key. Check FINNHUB_API_KEY in Render.");
     if (isRateLimit(error)) throw new Error("Finnhub news rate limit reached. Please try again later.");
     throw error;
   }
-  if (!Array.isArray(data)) throw new Error("Finnhub returned an unexpected news response.");
-  return data.slice(0, 20).map(n => ({
-    headline: n.headline, summary: n.summary, source: n.source, url: n.url, image: n.image,
-    datetime: n.datetime ? new Date(n.datetime * 1000).toISOString() : null
-  }));
 }
 
 function providers() {
@@ -329,5 +357,5 @@ const historySymbols = symbols.filter(item => item.provider === "market").map(it
   id: item.id, symbol: item.symbol, name: item.name,
   yahooSymbol: item.yahooSymbol, fmpSymbol: item.fmpSymbol || null
 }));
-function clearCache() { cache.clear(); fxCache = null; }
+function clearCache() { cache.clear(); fxCache = null; newsCache.clear(); }
 module.exports = { symbols, historySymbols, getAssetList, getHistory, convert, getNews, providers, clearCache };
