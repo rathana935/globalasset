@@ -110,7 +110,7 @@
   function updateMetric(id,a){
     const p=$(id+"Price"),c=$(id+"Change");
     p.textContent=a?.price!=null?money(a.price,a.currency||"USD"):"—";
-    c.textContent=a?.price!=null?(a.isStale?"Cached quote · "+pct(a.change24h):pct(a.change24h)):(a?.error||"Connect live data");
+    c.textContent=a?.price!=null?((a.quoteStatus||"DELAYED")+" · "+pct(a.change24h)):(a?.error||"Quote unavailable");
     c.className="metric-change "+(a?.change24h<0?"down":a?.price==null||a?.change24h==null?"neutral":"up");
   }
   function sortedAssets(list){
@@ -122,7 +122,7 @@
   function renderRows(){
     const q=($("#assetSearch")?.value||"").toLowerCase();
     const list=sortedAssets(assets.filter(a=>(activeKind==="All"||a.kind===activeKind)&&(a.name+" "+a.ticker+" "+a.kind).toLowerCase().includes(q)));
-    $("#assetRows").innerHTML=list.length?list.map(a=>'<tr><td><div class="asset-name">'+logoMarkup(a)+'<span><b>'+safe(a.name)+'</b><small>'+safe(a.ticker)+'</small></span></div></td><td><span class="type-pill">'+safe(a.kind)+(a.instrumentType?" · "+safe(a.instrumentType):"")+'</span></td><td class="right price-cell">'+(a.price!=null?money(a.price,a.currency||"USD"):"—")+'</td><td class="right"><span class="table-change '+(a.change24h<0?"down":a.change24h==null?"neutral":"up")+'">'+(a.price!=null?pct(a.change24h):"—")+'</span></td><td class="source-col">'+safe(a.source||"—")+(a.isStale?'<small class="unavailable"> · Cached / stale quote</small>':"")+(a.updatedAt?'<small class="source-note"> · Quote time: '+safe(new Date(a.updatedAt).toLocaleString())+'</small>':"")+(a.warning?'<small class="source-note"> · '+safe(a.warning)+'</small>':"")+(a.error?'<small class="unavailable"> · '+safe(a.error)+'</small>':"")+'</td></tr>').join(""):'<tr><td colspan="5" class="empty">No matching assets found.</td></tr>';
+    $("#assetRows").innerHTML=list.length?list.map(a=>'<tr><td><div class="asset-name">'+logoMarkup(a)+'<span><b>'+safe(a.name)+'</b><small>'+safe(a.ticker)+'</small></span></div></td><td><span class="type-pill">'+safe(a.kind)+(a.instrumentType?" · "+safe(a.instrumentType):"")+'</span></td><td class="right price-cell">'+(a.price!=null?money(a.price,a.currency||"USD"):"—")+'</td><td class="right"><span class="table-change '+(a.change24h<0?"down":a.change24h==null?"neutral":"up")+'">'+(a.price!=null?pct(a.change24h):"—")+'</span></td><td class="source-col">'+safe(a.source||"—")+(a.quoteStatus?'<small class="source-note"> · Status: '+safe(a.quoteStatus)+'</small>':"")+(a.isStale?'<small class="unavailable"> · Cached / stale quote</small>':"")+(a.updatedAt?'<small class="source-note"> · Quote time: '+safe(new Date(a.updatedAt).toLocaleString())+'</small>':"")+(a.warning?'<small class="source-note"> · '+safe(a.warning)+'</small>':"")+(a.error?'<small class="unavailable"> · '+safe(a.error)+'</small>':"")+'</td></tr>').join(""):'<tr><td colspan="5" class="empty">No matching assets found.</td></tr>';
   }
   async function loadMarkets(refreshChart=true){
     $("#refresh").disabled=true;$("#updated").textContent="Connecting to market providers…";
@@ -141,7 +141,7 @@
       $("#updated").textContent=e.message;assets=[];renderTicker();renderMarketIntel();renderExplorer();populateAssetTool();
       ["#gold","#btc","#sp","#eur"].forEach(id=>updateMetric(id,null));
       $("#assetRows").innerHTML='<tr><td colspan="5" class="empty">'+safe(e.message)+'</td></tr>';
-      $("#chartStatus").textContent="Live price not connected";$("#chartEmpty").hidden=false;
+      $("#chartStatus").textContent="Quote unavailable";$("#chartEmpty").hidden=false;
       if(chart){chart.destroy();chart=null;}
     }finally{$("#refresh").disabled=false;}
   }
