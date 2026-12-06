@@ -1,7 +1,7 @@
 "use strict";
 
 const cache = new Map();
-const TTL = 5 * 60 * 1000;
+const TTL = 60 * 1000;
 const STALE_TTL = 30 * 60 * 1000;
 const COIN_TTL = 60 * 1000;
 const FX_TTL = 12 * 60 * 60 * 1000;
