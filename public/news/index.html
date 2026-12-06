@@ -5,7 +5,7 @@
 <title>Market News Today | Crypto, Forex & Global Markets – GlobalAsset</title>
 <meta name="description" content="Browse market headlines covering global financial markets, cryptocurrency, stocks and forex. Every story includes a relevant image and links to its original publisher.">
 <meta name="robots" content="index,follow,max-image-preview:large">
-<link rel="canonical" href="https://globalasset.onrender.com/news/">
+<link rel="canonical" href="https://globalmarketdata.site/news/">
 <meta property="og:type" content="website"><meta property="og:title" content="Global Market News | GlobalAsset"><meta property="og:description" content="Market headlines across financial markets, crypto and forex.">
 <link rel="stylesheet" href="../css/style.css"><link rel="stylesheet" href="../css/content.css">
 <script src="../js/ads-config.js" defer></script></head>
@@ -61,7 +61,7 @@
   async function load(){
     grid.innerHTML='<div class="content-state">Loading '+esc(category)+' headlines…</div>';status.textContent="Requesting news feed…";
     try{
-      const r=await fetch("https://globalasset.onrender.com/api/market/news?category="+encodeURIComponent(category));
+      const r=await fetch("https://globalmarketdata.site/api/market/news?category="+encodeURIComponent(category));
       const d=await r.json();if(!r.ok)throw new Error(d.error||"News provider unavailable.");
       items=(d.articles||[]).filter(x=>x&&x.headline&&x.url);
       if(!items.length)throw new Error(d.error||"No headlines were returned by the provider.");
