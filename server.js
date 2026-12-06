@@ -16,10 +16,11 @@ const app = express();
 app.set("trust proxy", 1);
 const PORT = process.env.PORT || 3000;
 
-// Permit the public GitHub Pages frontend to call this API.
-// Add other trusted frontend origins as needed; do not use "*" for a public API.
+// Permit the public frontends to call this API.
 const allowedOrigins = new Set([
   "https://rathana935.github.io",
+  "https://globalmarketdata.site",
+  "https://www.globalmarketdata.site",
   "http://localhost:3000",
   "http://127.0.0.1:3000"
 ]);
