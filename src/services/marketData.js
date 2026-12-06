@@ -136,8 +136,9 @@ async function getFmpQuote(asset) {
     change24h,
     currency: "USD",
     source: "Financial Modeling Prep (EOD)",
-    updatedAt: new Date(latest.date + "T21:00:00Z").toISOString(),
-    warning: "End-of-day closing price; not a live or intraday quote."
+    updatedAt: null,
+    quoteDate: latest.date,
+    warning: "End-of-day closing price for " + latest.date + "; not a live or intraday quote."
   });
 }
 
