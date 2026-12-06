@@ -97,15 +97,26 @@ async function getYahooQuote(asset) {
   const previous = Number(meta.chartPreviousClose ?? meta.previousClose ?? closes[closes.length - 2]);
   if (!isValidPrice(rawPrice)) throw new Error("Yahoo Finance did not return a valid positive quote for " + asset.yahooSymbol + ".");
   const change = isValidPrice(previous) ? ((price - previous) / previous) * 100 : null;
+  const quoteTime = Number.isFinite(Number(meta.regularMarketTime)) && Number(meta.regularMarketTime) > 0
+    ? new Date(Number(meta.regularMarketTime) * 1000).toISOString() : null;
+  const quoteAge = quoteTime ? Date.now() - Date.parse(quoteTime) : null;
+  let quoteStatus = "DELAYED";
+  if (quoteAge !== null && quoteAge > 24 * 60 * 60 * 1000) {
+    quoteStatus = asset.kind === "Forex" ? "LAST_AVAILABLE" : "LAST_CLOSE";
+  }
   return save(key, {
     price,
     change24h: change,
-    changePeriod: "daily",
-    currency: meta.currency || (asset.kind === "Forex" ? "USD" : "USD"),
+    changePeriod: "since previous close",
+    currency: meta.currency || "USD",
     source: "Yahoo Finance (free public feed)",
-    quoteStatus: "DELAYED",
-    updatedAt: Number.isFinite(Number(meta.regularMarketTime)) && Number(meta.regularMarketTime) > 0 ? new Date(Number(meta.regularMarketTime) * 1000).toISOString() : null,
-    warning: "Unofficial free quote feed; prices may be delayed, restricted or unavailable. Real-time delivery is not guaranteed."
+    quoteStatus,
+    updatedAt: quoteTime,
+    warning: quoteStatus === "LAST_CLOSE"
+      ? "This is the last available session close. The relevant market may be closed; it is not a live quote."
+      : quoteStatus === "LAST_AVAILABLE"
+        ? "This is the last available forex quote. Forex markets may be closed; the free feed does not guarantee real-time updates."
+        : "Unofficial free quote feed; prices may be delayed, restricted or unavailable. Real-time delivery is not guaranteed."
   });
 }
 
