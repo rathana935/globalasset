@@ -75,7 +75,7 @@ async function getCoinMarkets() {
     return { id: asset.id, name: asset.name, ticker: asset.ticker, kind: asset.kind, icon: asset.icon,
       price: Number(row.current_price), change24h: Number.isFinite(change) ? change : null, changePeriod: "24-hour",
       marketCap: Number.isFinite(cap) && cap >= 0 ? cap : null, source: "CoinGecko",
-      updatedAt: validTimestamp(row.last_updated) };
+      updatedAt: validTimestamp(row.last_updated), quoteStatus: "DELAYED", warning: "Provider-reported market data; refresh timing depends on CoinGecko access and is not guaranteed real-time." };
   });
   return save(key, mapped);
 }
@@ -102,9 +102,10 @@ async function getYahooQuote(asset) {
     change24h: change,
     changePeriod: "daily",
     currency: meta.currency || (asset.kind === "Forex" ? "USD" : "USD"),
-    source: "Yahoo Finance (backup)",
+    source: "Yahoo Finance (free public feed)",
+    quoteStatus: "DELAYED",
     updatedAt: Number.isFinite(Number(meta.regularMarketTime)) && Number(meta.regularMarketTime) > 0 ? new Date(Number(meta.regularMarketTime) * 1000).toISOString() : null,
-    warning: "Backup quote; prices may be delayed and Yahoo Finance does not provide a service-level guarantee."
+    warning: "Unofficial free quote feed; prices may be delayed, restricted or unavailable. Real-time delivery is not guaranteed."
   });
 }
 
@@ -140,7 +141,8 @@ async function getFmpQuote(asset) {
     change24h,
     changePeriod: "daily",
     currency: "USD",
-    source: "Financial Modeling Prep (EOD)",
+    source: "Financial Modeling Prep (EOD fallback)",
+    quoteStatus: "EOD",
     updatedAt: null,
     quoteDate: latest.date,
     warning: "End-of-day closing price for " + latest.date + "; not a live or intraday quote."
@@ -148,31 +150,34 @@ async function getFmpQuote(asset) {
 }
 
 async function getAssetQuote(asset) {
+  let yahooError = null;
+  // Prefer the free public quote endpoint; it is still not guaranteed real-time.
+  try {
+    return await getYahooQuote(asset);
+  } catch (error) {
+    yahooError = error;
+  }
   let fmpError = null;
+  // FMP is only an optional end-of-day fallback when a key is configured.
   if (asset.fmpSymbol && process.env.FMP_API_KEY) {
     try {
       const eod = await getFmpQuote(asset);
-      return eod;
+      return { ...eod, warning: "Yahoo free quote unavailable. " + (eod.warning || "") };
     } catch (error) {
       fmpError = error;
     }
   }
   try {
-    const backup = await getYahooQuote(asset);
-    return {
-      ...backup,
-      warning: (fmpError ? "FMP EOD unavailable. " : "") +
-        (backup.warning || "")
-    };
+    throw yahooError || new Error("Free quote unavailable.");
   } catch (backupError) {
     const candidates = [staleCached("fmp:eod:" + asset.fmpSymbol), staleCached("yahoo:" + asset.yahooSymbol)].filter(Boolean);
     const timestampOf = quote => Date.parse(quote.updatedAt || quote.quoteDate || "") || 0;
     const previous = candidates.sort((a, b) => timestampOf(b) - timestampOf(a))[0];
     if (previous) {
-      return { ...previous, isStale: true, warning: "Showing the freshest available cached quote because current provider requests failed." };
+      return { ...previous, quoteStatus: "STALE", isStale: true, warning: "Showing a previously cached quote because current provider requests failed. Check the timestamp before relying on it." };
     }
-    throw new Error((fmpError ? "FMP: " + fmpError.message + " · " : "") +
-      "Yahoo backup: " + backupError.message);
+    throw new Error((yahooError ? "Free quote: " + yahooError.message + " · " : "") +
+      (fmpError ? "FMP EOD fallback: " + fmpError.message : backupError.message));
   }
 }
 
@@ -182,12 +187,12 @@ async function getAssetList() {
     try {
       return { ...asset, ...await getAssetQuote(asset) };
     } catch (error) {
-      return { ...asset, price: null, change24h: null, error: error.message, source: "Unavailable" };
+      return { ...asset, price: null, change24h: null, quoteStatus: "UNAVAILABLE", error: error.message, source: "Unavailable" };
     }
   }));
   const coins = await coinPromise;
   const crypto = Array.isArray(coins) ? coins : symbols.filter(s => s.kind === "Crypto").map(s => ({
-    ...s, price: null, change24h: null, error: coins.error, source: "CoinGecko"
+    ...s, price: null, change24h: null, quoteStatus: "UNAVAILABLE", error: coins.error, source: "CoinGecko"
   }));
   return [...crypto, ...results].map(({ provider, coinId, symbol, yahooSymbol, fmpSymbol, ...rest }) => rest);
 }
@@ -346,8 +351,8 @@ async function getNews(requestedCategory = "general") {
 
 function providers() {
   return {
-    coingecko: { available: true, apiKeyConfigured: Boolean(process.env.COINGECKO_API_KEY), access: process.env.COINGECKO_API_KEY ? "demo-key" : "public" },
-    fmp: { available: Boolean(process.env.FMP_API_KEY), apiKeyConfigured: Boolean(process.env.FMP_API_KEY), access: "Basic plan supports end-of-day data; not real-time; 250 calls/day" },
+    coingecko: { available: true, apiKeyConfigured: Boolean(process.env.COINGECKO_API_KEY), access: process.env.COINGECKO_API_KEY ? "demo-key" : "public", quotePolicy: "Provider-reported prices; update frequency is plan-dependent and not guaranteed real-time." },
+    fmp: { available: Boolean(process.env.FMP_API_KEY), apiKeyConfigured: Boolean(process.env.FMP_API_KEY), access: "Optional end-of-day fallback only; not real-time." },
     yahooFinance: { available: true, access: "unofficial public chart endpoint; may be delayed or restricted" },
     exchangeRates: { available: true, access: "free daily reference rates; not a live trading feed" },
     finnhub: { available: Boolean(process.env.FINNHUB_API_KEY), apiKeyConfigured: Boolean(process.env.FINNHUB_API_KEY) }
