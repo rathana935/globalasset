@@ -7,11 +7,15 @@ router.get("/assets", async (req, res) => {
   try {
     const assets = await market.getAssetList();
 
+    const quoteTimes = assets
+      .map(asset => asset.updatedAt ? Date.parse(asset.updatedAt) : NaN)
+      .filter(Number.isFinite);
     res.json({
       assets,
       providers: market.providers(),
-      updatedAt: new Date().toISOString(),
-      note: "Provider availability and update frequency depend on your API plan."
+      checkedAt: new Date().toISOString(),
+      latestQuoteAt: quoteTimes.length ? new Date(Math.max(...quoteTimes)).toISOString() : null,
+      note: "Checked at request time. Each asset has its own provider timestamp; quote timing and delays vary by source."
     });
   } catch (error) {
     res.status(502).json({
