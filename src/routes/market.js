@@ -82,13 +82,18 @@ router.get("/history/:symbol", async (req, res) => {
       ? Math.min(500, Math.max(5, requestedSize))
       : 30;
 
-    const values = await market.getHistory(asset.symbol, interval, size);
+    const history = await market.getHistory(asset.symbol, interval, size);
 
     res.json({
       id: asset.id,
       symbol: asset.symbol,
-      interval,
-      values
+      interval: history.interval || interval,
+      values: history.values,
+      source: history.source,
+      warning: history.warning || null,
+      updatedAt: history.updatedAt || null,
+      isStale: Boolean(history.isStale),
+      observations: history.values.length
     });
   } catch (error) {
     res.status(502).json({ error: error.message });
